@@ -155,6 +155,9 @@ class CapacitorSelection:
         # save Pareto front designs (reduced in case of active debugging)
         df_filtered.to_csv(f"{act_config.capacitor_optimization_dto.results_directory}/{CAPACITOR_RESULTS_FILTERED}")
 
+        if df_filtered.empty:
+            raise ValueError(f"No capacitor candidates remain after filtering for circuit {act_config.circuit_id}.")
+
         all_operation_point_ordering_codes_list = df_filtered["ordering code"].to_numpy()
         all_operation_point_volume_list = df_filtered["volume_total"].to_numpy()
         all_operation_point_area_list = df_filtered["area_total"].to_numpy()
@@ -261,6 +264,10 @@ class CapacitorSelection:
                 act_optimization_configuration.factor_dc_losses_min_max_list,
                 debug
             ))
+
+        if not parameters:
+            logger.info("No capacitor optimization jobs for capacitor %s; skipping.", capacitor_in_circuit)
+            return
 
         number_processes = min(cpu_count(), len(parameters))
         with Pool(processes=number_processes) as pool:
