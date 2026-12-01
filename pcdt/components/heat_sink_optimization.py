@@ -102,6 +102,12 @@ class HeatSinkOptimization:
             inconsistency_report = inconsistency_report + issue_report
             is_consistent = False
 
+        if not toml_heat_sink.boundary_conditions.t_hs_max > toml_heat_sink.boundary_conditions.t_ambient:
+            inconsistency_report += (
+                f"    {group_name}: t_hs_max ({toml_heat_sink.boundary_conditions.t_hs_max} °C) must be greater than "
+                f"t_ambient ({toml_heat_sink.boundary_conditions.t_ambient} °C) to allow heat-sink losses.\n")
+            is_consistent = False
+
         # Perform the boundary check for area_min
         is_check_passed, issue_report = pcdt.BoundaryCheck.check_float_value(
             0, 25, toml_heat_sink.boundary_conditions.area_min, f"{group_name}: area_min",
