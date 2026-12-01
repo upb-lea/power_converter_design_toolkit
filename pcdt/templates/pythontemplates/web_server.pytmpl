@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
-from starlette.responses import FileResponse
+from starlette.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 # own libraries
@@ -103,7 +103,7 @@ def initialize_path(act_workspace_name: str):
     {%- endfor %}
 
     HEAT_SINK_CSV = "{{ path_info.heat_sink_csv }}"
-    VISUALIZATION_BASE_PATH = "{{ path_infovisualization_base_path }}"
+    VISUALIZATION_BASE_PATH = "{{ path_info.path_infovisualization_base_path }}"
 
     # Register FastAPI
     # app.add_api_route(path="/", methods=["GET"], endpoint=startpage, response_class=HTMLResponse)
@@ -118,25 +118,30 @@ def load_candidates()-> list [dict]:
     # Variable declaration
     candidates: list [dict] = []
 
-    with open(SUMMARY_DATA_CSV, newline='', encoding='utf-8') as f:
-        for row in csv.DictReader(f):
-            candidates.append({
-                'cid': row['combination_id'],
-                'cir_id': row['circuit_id'],
-            {% for index in range(component.nb_of_cap) -%}
-                'cap{{ index }}_id': row['capacitor_id_{{ index }}'],
-            {%- endfor %}
-            {% for index in range(component.nb_of_ind) -%}
-                'ind{{ index }}_id': row['inductor_id_{{ index }}'],
-            {%- endfor %}
-            {% for index in range(component.nb_of_tr) -%}
-                'tr{{ index }}_id': row['transformer_id_{{ index }}'],
-            {%- endfor %}
-                'hct_id': row['heat_sink_id']
-            })
+    # Check if file exists
+    if os.path.isfile(SUMMARY_DATA_CSV):
+        # Open file and initialize candidate list
+        with open(SUMMARY_DATA_CSV, newline='', encoding='utf-8') as f:
+            for row in csv.DictReader(f):
+                candidates.append({
+                    'cid': row['combination_id'],
+                    'cir_id': row['circuit_id'],
+                {% for index in range(component.nb_of_cap) -%}
+                    'cap{{ index }}_id': row['capacitor_id_{{ index }}'],
+                {%- endfor %}
+                {% for index in range(component.nb_of_ind) -%}
+                    'ind{{ index }}_id': row['inductor_id_{{ index }}'],
+                {%- endfor %}
+                {% for index in range(component.nb_of_tr) -%}
+                    'tr{{ index }}_id': row['transformer_id_{{ index }}'],
+                {%- endfor %}
+                    'hct_id': row['heat_sink_id']
+                })
+    else:
+        # Notify user for missing file
+        raise FileNotFoundError(f"File {SUMMARY_DATA_CSV} does not exist!")
 
     return candidates
-
 
 def get_candidate_ids(cid: int)-> dict:
     # Variable declaration
@@ -163,10 +168,15 @@ async def detailed_view(request: Request, combination_id: int):
     # Read csv-files for combination id
     candidate_data, plot_data = read_csv_data(combination_id)
 
-    return templates.TemplateResponse(request,
-        "{{ path_info.detailed_page_template}}",
-        {"plot_data": plot_data, "candidate_data": candidate_data}
-    )
+    if candidate_data:
+        return templates.TemplateResponse(request,
+            "{{ path_info.detailed_page_template}}",
+            {"plot_data": plot_data, "candidate_data": candidate_data})
+    else:
+        return RedirectResponse(
+            url="/?error=candidate_not_found",
+            status_code=303
+        )
 
 def read_component_plot_data(file_path: str, x_key: str, y_key: str, x_value: str, y_value: str,
                              id_key: str, sel_id: int) -> dict[str, dict | list[dict]]:
@@ -278,7 +288,7 @@ def read_csv_data(cid: int) -> tuple[dict, dict[str, dict[str, dict | list[dict]
     plot_data: dict[str, dict[str, dict | list[dict]]] = {}
     candidate_data: dict = {}
 
-    # Map cid to correspondent file pathes
+    # Map cid to correspondent file paths
     file_path_dict = get_file_path_list(cid)
 
     if file_path_dict:
@@ -391,7 +401,7 @@ def get_file_path_list(cid: int) -> dict:
     candidate_ids = get_candidate_ids(cid)
 
     # Check if candidate is found
-    if candidate_ids is not None:
+    if candidate_ids:
         file_path_dict["circuit_csv_file"] = CIRCUIT_DATA_CSV
     {% for index in range(component.nb_of_cap) %}
         file_path_dict["capacitor{{ index }}_csv_file"] = os.path.join(CAPACITOR_BASE_PATH, candidate_ids["cir_id"], CAPACITOR{{ index }}_CSV)

@@ -125,7 +125,7 @@ class SbcCircuitDTO:
     inductor_results: InductorResults | None
     capacitor_1_results: CapacitorResults | None
     capacitor_2_results: CapacitorResults | None
-    circuit_thermal: CircuitThermal | None
+    circuit_thermal: list[CircuitThermal] | None
 
 @dataclasses.dataclass
 class StudyData:

@@ -300,7 +300,9 @@ class CandidateBrowserGen:
                 conf_names["capacitor_component"] = copy.deepcopy(conf_sub_list)
                 conf_sub_list = []
             else:
+                # Capacitors are not part of the topology. Set variables accordingly.
                 conf_names["capacitor"] = ""
+                conf_names["capacitor_component"] = []
             # Check if inductors are part of the topology
             if inductor_configuration_list:
                 # Set base path for inductor
@@ -312,8 +314,10 @@ class CandidateBrowserGen:
                 conf_names["inductor_component"] = copy.deepcopy(conf_sub_list)
                 conf_sub_list = []
             else:
+                # Inductors are not part of the topology. Set variables accordingly.
                 conf_names["inductor"] = ""
-            # Check if inductors are part of the topology
+                conf_names["inductor_component"] = []
+            # Check if transformers are part of the topology
             if transformer_configuration_list:
                 # Set base path for transformer
                 conf_names["transformer"] = transformer_configuration_list[0].study_data.optimization_directory
@@ -323,7 +327,9 @@ class CandidateBrowserGen:
                 # Add list to dictionary
                 conf_names["transformer_component"] = conf_sub_list
             else:
+                # Transformers are not part of the topology. Set variables accordingly.
                 conf_names["transformer"] = ""
+                conf_names["transformer_component"] = []
             # Add heat sink
             conf_names["heat_sink"] = heat_sink_configuration.optimization_directory
             # Add summary and data generation

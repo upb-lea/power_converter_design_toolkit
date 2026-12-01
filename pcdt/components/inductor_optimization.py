@@ -320,9 +320,9 @@ class InductorOptimization:
         :return: True, if dataframe contains minimum one valid entry (Keyword complete)
         :rtype:  bool
         """
+        is_valid_design_available: bool = bool(act_df["state"].eq(COMPLETE_INDICATION).any())
 
-        return act_df["state"].eq(COMPLETE_INDICATION).any()
-
+        return is_valid_design_available
 
     @staticmethod
     def base_name(filename: str) -> str:
@@ -397,7 +397,6 @@ class InductorOptimization:
         if debug.general.is_debug:
             # reduce dataset to the given number from the debug configuration
             df_inductor_pareto = df_inductor_pareto.iloc[:debug.inductor.number_reluctance_working_point_max]
-
 
         config_filepath = os.path.join(act_io_config.inductor_optimization_directory, f"{act_io_config.inductor_study_name}.pkl")
 
@@ -539,18 +538,11 @@ class InductorOptimization:
 
         number_cpus = cpu_count()
 
-        # parameter_set_list = self._generate_optimization_parameter(circuit_study_name, inductor_in_circuit, debug)
+        parameter_set_list = self._generate_optimization_parameter(circuit_study_name, inductor_in_circuit, debug)
 
-        # with Pool(processes=number_cpus) as pool:
-        #     # Perform parallel calculation
-        #     pool.starmap(func=InductorOptimization._optimize_reluctance_model, iterable=parameter_set_list)
-        # Debug
-        for act_optimization_configuration in self._optimization_config_list[inductor_in_circuit]:
-            InductorOptimization._optimize_reluctance_model(act_optimization_configuration.circuit_id, act_optimization_configuration.fmt_inductor_optimization_dto,
-                             circuit_study_name, act_optimization_configuration.inductor_requirements,
-                             act_optimization_configuration.thermal_data,
-                             act_optimization_configuration.number_of_trails, act_optimization_configuration.factor_dc_losses_min_max_list,
-                             debug)
+        with Pool(processes=number_cpus) as pool:
+            # Perform parallel calculation
+            pool.starmap(func=InductorOptimization._optimize_reluctance_model, iterable=parameter_set_list)
 
     def fem_simulation_handler(self, circuit_study_name: str, inductor_in_circuit: int, debug: pcdt.Debug) -> None:
         """
@@ -572,19 +564,11 @@ class InductorOptimization:
 
         number_cpus = cpu_count()
 
-        # parameter_set_list = self._generate_optimization_parameter(circuit_study_name, inductor_in_circuit, debug)
-        #
-        # with Pool(processes=number_cpus) as pool:
-        #     # Perform parallel calculation
-        #     pool.starmap(func=InductorOptimization._fem_simulation, iterable=parameter_set_list)
+        parameter_set_list = self._generate_optimization_parameter(circuit_study_name, inductor_in_circuit, debug)
 
-        # Debug
-        for act_optimization_configuration in self._optimization_config_list[inductor_in_circuit]:
-            InductorOptimization._fem_simulation(act_optimization_configuration.circuit_id, act_optimization_configuration.fmt_inductor_optimization_dto,
-                             circuit_study_name, act_optimization_configuration.inductor_requirements,
-                             act_optimization_configuration.thermal_data,
-                             act_optimization_configuration.number_of_trails, act_optimization_configuration.factor_dc_losses_min_max_list,
-                             debug)
+        with Pool(processes=number_cpus) as pool:
+            # Perform parallel calculation
+            pool.starmap(func=InductorOptimization._fem_simulation, iterable=parameter_set_list)
 
     # Simulation handler. Later the simulation handler starts a process per list entry.
     @staticmethod
