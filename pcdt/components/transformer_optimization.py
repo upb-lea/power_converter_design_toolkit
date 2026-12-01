@@ -445,7 +445,8 @@ class TransformerOptimization:
         # Overtake the filtered operation points
         quantity_transformer_id_pareto = len(transformer_id_list_pareto)
 
-        logger.info(f"Reluctance model: Full-operating point simulation list with {len(transformer_id_list_pareto)} designs: {transformer_id_list_pareto}")
+        logger.info(f"Reluctance model: Circuit {circuit_id}: Full-operating point simulation list with "
+                    f"{len(transformer_id_list_pareto)} designs: {transformer_id_list_pareto}")
 
         new_circuit_dto_directory = os.path.join(act_sto_config.stacked_transformer_optimization_directory, CIRCUIT_TRANSFORMER_RELUCTANCE_LOSSES_FOLDER)
         if not os.path.exists(new_circuit_dto_directory):
@@ -476,7 +477,7 @@ class TransformerOptimization:
 
             if (os.path.exists(os.path.join(new_circuit_dto_directory, f"{transformer_id}.pkl")) \
                     or os.path.exists(os.path.join(new_circuit_dto_directory, f"{transformer_id}_failed.txt"))):
-                logger.info(f"Reluctance model of circuit {circuit_id}, inductor {transformer_id} already exists or has already failed in the past. Skip.")
+                logger.info(f"Reluctance model of circuit {circuit_id}, transformer {transformer_id} already exists or has already failed in the past. Skip.")
             else:
                 try:
                     for vec_vvp in np.ndindex(result_array.shape):
@@ -532,7 +533,7 @@ class TransformerOptimization:
                     with open(pickle_file, 'wb') as output:
                         pickle.dump(transformer_results, output, pickle.HIGHEST_PROTOCOL)
                 except Exception as e:
-                    logger.warning(f"Circuit {circuit_id} with inductor {transformer_id}: an operation point exceeds the boundary!")
+                    logger.warning(f"Circuit {circuit_id} with transformer {transformer_id}: an operation point exceeds the boundary!")
                     failed_file = os.path.join(new_circuit_dto_directory, f"{int(transformer_id)}_failed.txt")
                     traceback_text = traceback.format_exc()
                     with open(failed_file, "a") as f:
@@ -656,7 +657,7 @@ class TransformerOptimization:
         # Filter study. Use same filter as in the reluctance model
         df = fmt.optimization.StackedTransformerOptimization.ReluctanceModel.study_to_df(act_sto_config)
 
-        # read inductor IDs from the reluctance model folder
+        # read transformer IDs from the reluctance model folder
         reluctance_model_dto_directory = os.path.join(act_sto_config.stacked_transformer_optimization_directory, CIRCUIT_TRANSFORMER_RELUCTANCE_LOSSES_FOLDER)
         reluctance_model_pkl_names = [int(f.replace(".pkl", "")) for f in os.listdir(reluctance_model_dto_directory) if f.lower().endswith(".pkl") and \
                                       os.path.isfile(os.path.join(reluctance_model_dto_directory, f))]
@@ -672,7 +673,8 @@ class TransformerOptimization:
 
         transformer_id_list_pareto = df_transformer_pareto["number"].to_numpy()
 
-        logger.info(f"FEM simulation: Full-operating point simulation list with {len(transformer_id_list_pareto)} designs: {transformer_id_list_pareto}")
+        logger.info(f"FEM simulation: Circuit {circuit_id}: Full-operating point simulation list with "
+                    f"{len(transformer_id_list_pareto)} designs: {transformer_id_list_pareto}")
 
         new_circuit_dto_directory = os.path.join(act_sto_config.stacked_transformer_optimization_directory,
                                                  CIRCUIT_TRANSFORMER_FEM_LOSSES_FOLDER)
@@ -691,7 +693,7 @@ class TransformerOptimization:
             # check if simulation already exists or has already failed in the past
             if (os.path.exists(os.path.join(new_circuit_dto_directory, f"{transformer_id}.pkl")) \
                     or os.path.exists(os.path.join(new_circuit_dto_directory, f"{transformer_id}_failed.txt"))):
-                logger.info(f"FEM-simulation of circuit {circuit_id}, inductor {transformer_id} already exists or has already failed in the past. Skip.")
+                logger.info(f"FEM-simulation of circuit {circuit_id}, transformer {transformer_id} already exists or has already failed in the past. Skip.")
             else:
                 # The femmt simulation (full_simulation()) can raise different errors, most of them are geometry errors
                 # e.g. winding is not fitting in the winding window
@@ -714,7 +716,7 @@ class TransformerOptimization:
 
                         fem_output, p_total, p_core, area_to_heat_sink = fmt.StackedTransformerOptimization.FemSimulation.full_simulation(
                             df_geometry_re_simulation_number, current_1_waveform, current_2_waveform, config_filepath, show_visual_outputs=False,
-                            process_number=process_number)
+                            process_number=process_number, simulation_name=f"circuit {circuit_id}, transformer {transformer_id}")
 
                         result_array[vec_vvp] = p_total
                         winding_1_loss_array[vec_vvp] = fem_output.p_loss_winding_1
@@ -753,4 +755,8 @@ class TransformerOptimization:
                     traceback_text = traceback.format_exc()
                     with open(failed_file, "a") as f:
                         f.write(f"Error message: {e}\n\n\n\n\n\n")
-                        f.write(f"Traceback: {traceback_text}")
+                        f.write(f"Traceback: {traceback_text}\n\n\n")
+                        f.write(f"Geometry: {df_geometry_re_simulation_number}\n\n\n")
+                        f.write(f"Current 1 time/waveform: {current_1_waveform}\n")
+                        f.write(f"Current 2 time/waveform: {current_2_waveform}\n")
+                        f.write(f"Current 2 time/waveform: {current_2_waveform}\n")

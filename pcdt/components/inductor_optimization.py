@@ -373,7 +373,8 @@ class InductorOptimization:
         # Overtake the filtered operation points
         quantity_of_inductor_id_pareto = len(inductor_id_list_pareto)
 
-        logger.info(f"Reluctance model: Full-operating point simulation list with {len(inductor_id_list_pareto)} designs: {inductor_id_list_pareto}")
+        logger.info(f"Reluctance model: Circuit {circuit_id}: Full-operating point simulation list with "
+                    f"{len(inductor_id_list_pareto)} designs: {inductor_id_list_pareto}")
 
         new_circuit_dto_directory = os.path.join(act_io_config.inductor_optimization_directory, CIRCUIT_INDUCTOR_RELUCTANCE_LOSSES_FOLDER)
         if not os.path.exists(new_circuit_dto_directory):
@@ -588,7 +589,8 @@ class InductorOptimization:
 
         inductor_id_list_pareto = df_inductor_pareto["number"].to_numpy()
 
-        logger.info(f"FEM simulation: Full-operating point simulation list with {len(inductor_id_list_pareto)} designs: {inductor_id_list_pareto}")
+        logger.info(f"FEM simulation: Circuit {circuit_id}: Full-operating point simulation list with "
+                    f"{len(inductor_id_list_pareto)} designs: {inductor_id_list_pareto}")
 
         new_circuit_dto_directory = os.path.join(act_io_config.inductor_optimization_directory, CIRCUIT_INDUCTOR_FEM_LOSSES_FOLDER)
         if not os.path.exists(new_circuit_dto_directory):
@@ -628,7 +630,8 @@ class InductorOptimization:
 
                         fem_output, p_total, area_to_heat_sink = fmt.InductorOptimization.FemSimulation.full_simulation(
                             df_geometry_re_simulation_number, current_waveform=current_waveform,
-                            inductor_config_filepath=config_filepath, process_number=process_number)
+                            inductor_config_filepath=config_filepath, process_number=process_number,
+                            simulation_name=f"circuit {circuit_id}, inductor {inductor_id}")
                         combined_loss_array[vec_vvp] = p_total
                         winding_loss_array[vec_vvp] = fem_output.p_loss_winding
                         core_loss_array[vec_vvp] = fem_output.p_core_magnet
@@ -661,4 +664,6 @@ class InductorOptimization:
                 traceback_text = traceback.format_exc()
                 with open(failed_file, "a") as f:
                     f.write(f"Error message: {e}\n\n\n\n\n\n")
-                    f.write(f"Traceback: {traceback_text}")
+                    f.write(f"Traceback: {traceback_text}\n\n\n")
+                    f.write(f"Geometry: {df_geometry_re_simulation_number}\n\n\n")
+                    f.write(f"Current 1 time/waveform: {current_waveform}\n")
