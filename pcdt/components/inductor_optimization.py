@@ -12,6 +12,7 @@ import traceback
 # 3rd party libraries
 import numpy as np
 import tqdm
+import pandas as pd
 
 # own libraries
 import femmt as fmt
@@ -24,7 +25,7 @@ from pcdt.components.heat_sink_optimization import ThermalCalcSupport
 from pcdt.server_ctl_dtos import ProgressData, ProgressStatus
 from pcdt.server_ctl_dtos import RunTimeMeasurement as RunTime
 from pcdt.datasets_dtos import InductorConfiguration
-from pcdt.constant_path import CIRCUIT_INDUCTOR_RELUCTANCE_LOSSES_FOLDER, CIRCUIT_INDUCTOR_FEM_LOSSES_FOLDER
+from pcdt.constant_path import CIRCUIT_INDUCTOR_RELUCTANCE_LOSSES_FOLDER, CIRCUIT_INDUCTOR_FEM_LOSSES_FOLDER, COMPLETE_INDICATION
 from pcdt.components.component_dtos import InductorRequirements, InductorResults, ComponentCooling
 
 # configure root logger
@@ -310,6 +311,20 @@ class InductorOptimization:
         return act_number_performed_calculations
 
     @staticmethod
+    def _is_valid_design_available(act_df: pd.DataFrame) -> bool:
+        """
+        Check dataframe for any valid entry.
+
+        :param df_inductor: Dataframe with column 'state'
+        :type  df_inductor: pandas DataFrame
+        :return: True, if dataframe contains minimum one valid entry (Keyword complete)
+        :rtype:  bool
+        """
+        is_valid_design_available: bool = bool(act_df["state"].eq(COMPLETE_INDICATION).any())
+
+        return is_valid_design_available
+
+    @staticmethod
     def base_name(filename: str) -> str:
         """
         Remove the extension (.pkl or _failed.txt) and returns the plain name.
@@ -358,8 +373,25 @@ class InductorOptimization:
             logger.info(f"Target number of trials = {target_number_trials} which are less equal 0!. No simulation is performed")
             return 0
 
+        # Create the directory name and create is, if it doesn't exist
+        new_circuit_dto_directory = os.path.join(act_io_config.inductor_optimization_directory,
+                                                 CIRCUIT_INDUCTOR_RELUCTANCE_LOSSES_FOLDER)
+
+        if not os.path.exists(new_circuit_dto_directory):
+            os.makedirs(new_circuit_dto_directory)
+
         # filter the reluctance model data Pareto front
         df_inductor = fmt.optimization.InductorOptimization.ReluctanceModel.study_to_df(act_io_config)
+        # Check, if data frame contains minimum one valid solution
+        if not InductorOptimization._is_valid_design_available(df_inductor):
+            failed_file = os.path.join(new_circuit_dto_directory, "-1_failed.txt")
+            error_text = f"Error message: For circuit design {circuit_id}, it was not possible to calculate a single valid design for the inductance!"
+            with open(failed_file, "a") as f:
+                f.write(error_text)
+
+            # Provide number of identified designs
+            return 0
+
         df_inductor_pareto = fmt.optimization.InductorOptimization.ReluctanceModel.filter_loss_list_df(
             df_inductor, factor_min_dc_losses=factor_dc_losses_min_max_list[0], factor_max_dc_losses=factor_dc_losses_min_max_list[1])
         if debug.general.is_debug:
@@ -370,14 +402,7 @@ class InductorOptimization:
 
         inductor_id_list_pareto = df_inductor_pareto["number"].to_numpy()
 
-        # Overtake the filtered operation points
-        quantity_of_inductor_id_pareto = len(inductor_id_list_pareto)
-
         logger.info(f"Reluctance model: Full-operating point simulation list with {len(inductor_id_list_pareto)} designs: {inductor_id_list_pareto}")
-
-        new_circuit_dto_directory = os.path.join(act_io_config.inductor_optimization_directory, CIRCUIT_INDUCTOR_RELUCTANCE_LOSSES_FOLDER)
-        if not os.path.exists(new_circuit_dto_directory):
-            os.makedirs(new_circuit_dto_directory)
 
         # in case of already existing pkl or failed files which do not match with the pareto front, delete these files (in case of 'continue' an optimization)
         allowed_names = set(df_inductor_pareto.index.astype(str))

@@ -1826,19 +1826,24 @@ class SbcCircuitOptimization(CircuitOptimizationBase[sbc_tc.TomlSbcGeneral, sbc_
         """
         # Variable declaration
         # Dictionary to return and intermediate format dictionary
-        topology_data: dict = {}
         format_data: dict = {}
+        topology_data: dict = {}
+        table_data: dict = {}
+        table_info: dict = {}
         # Parameter triplet (variable name under key 'table_format', name is CSV-file, unit)
         circuit_data_parameter_list: list[tuple[str, str, str]] = [("fs", "params_f_s_suggest", "Hz"),
                                                                    ("ls", "params_l_s_suggest", "H"),
                                                                    ("t_type", "params_transistor_1_name_suggest", IS_NAME),
                                                                    ("p_loss_t", "value_1", "W")]
+
         # Number of columns
-        format_data["nb_of_columns"] = 4
+        table_info["nb_of_columns"] = 4
         # Name of the topology
-        format_data["topology_name"] = "Synchronous buck converter"
+        table_info["topology_name"] = "Synchronous buck converter"
+        # Add information to table data dictionary
+        table_data["table_info"] = table_info
         # Table to visualize in html-format
-        format_data["table_format"] = """<!-- Detailed data -->
+        table_data["table_content"] = """<!-- Detailed data -->
                     <tr>
                         <th>Switching frequency</th>
                         <td>{{ fs }}</td>
@@ -1852,8 +1857,9 @@ class SbcCircuitOptimization(CircuitOptimizationBase[sbc_tc.TomlSbcGeneral, sbc_
                         <td>{{ p_loss_t }}</td>
                    </tr>
                    """
+
         # Add data to result dictionary
+        topology_data["table_data"] = table_data
         topology_data["parameter_list"] = circuit_data_parameter_list
-        topology_data["format"] = format_data
 
         return topology_data

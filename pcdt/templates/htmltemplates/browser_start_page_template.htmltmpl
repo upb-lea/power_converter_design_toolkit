@@ -20,6 +20,7 @@
         <div id="dataWindow">
             <h2>Point data</h2>
             <div id="dataContent"></div>
+            <p id="infoMessage" role="status" hidden></p>
         </div>
     </div>
 
@@ -32,6 +33,10 @@
         const y_ext_scale = 1.1;
 
         const no_event_time = 50;
+
+        // Search and initialize error message flag
+        const error_flag = new URLSearchParams(window.location.search).get("error");
+
 
         // Debug
         let t = 0;
@@ -53,7 +58,8 @@
         // Initialize the list
         {%- for item in candidate_list %}
             {%- if item.total_volume is not none and item.total_volume|length > 0 %}
-        points.push({ x: {{ item.total_volume|float }}, y_loss: {{ item.total_mean_loss|float }}, y_eff: {{ item.weighted_efficiency|float }}, cid: {{ item.combination_id|int}}, id: {{ loop.index0 }} });
+        points.push({ x: {{ item.total_volume|float }}, y_loss: {{ item.total_mean_loss|float }}, y_eff: {{ item.weighted_efficiency|float }},
+                      cid: {{ item.combination_id|int}}, circuit_id: {{ item.circuit_id }}, id: {{ loop.index0 }} });
             {%- endif %}
         {%- endfor %}
 
@@ -133,6 +139,15 @@
             showlegend: false
         };
 
+        // Check for error flag
+        if (error_flag === "candidate_not_found") {
+            const element = document.getElementById("infoMessage");
+            element.textContent = "Selected candidate not found.";
+            element.hidden = false;
+        }
+
+
+
         // Tabelle aktualisieren
         function updateTable(act_pointIndex) {
 
@@ -140,7 +155,19 @@
             const y_eff = points[act_pointIndex].y_eff * 100;
             const y_loss = points[act_pointIndex].y_loss;
             const cid = points[act_pointIndex].cid;
+            const circuit_id = points[act_pointIndex].circuit_id;
             const pointId = points[act_pointIndex].id;
+            // Error info
+            const messageElement = document.getElementById("infoMessage");
+            const url = new URL(window.location.href);
+
+            // Remove error info, if it is displayed before
+            if (url.searchParams.has("error")) {
+                url.searchParams.delete("error");
+                window.history.replaceState(null, "", url.href);
+                messageElement.textContent = "";
+                messageElement.hidden = true;
+            }
 
             // Show candidate brief information and use html commands
             dataContentDiv.innerHTML = `<strong>Point ${pointId}</strong><br>
@@ -155,7 +182,7 @@
                             <th>Combination ID</th>
                             <td>${cid}</td>
                             <th>Circuit ID</th>
-                            <td>${act_pointIndex}</td>
+                            <td>${circuit_id}</td>
                         </tr>
                         <tr>
                             <th>Total volume</th>
@@ -220,15 +247,30 @@
             dataContentDiv.textContent = '';
         }
 
-        // Toggle the selection flag
-        function toggleSelectionFlag() {
+        // Handle user click event for design candidate selection
+        function handleUserClick(eventData) {
+            // Check for valid event
+            if (!eventData?.points?.length) {
+                return;
+            }
+            // Clear all running timeout timer
+            clearTimeout(Ploty1HoverTimeout);
+            clearTimeout(Ploty1UnhoverTimeout);
+            clearTimeout(Ploty2HoverTimeout);
+            clearTimeout(Ploty2UnhoverTimeout);
+
             // Check SelectionFlag for true
-            if(SelectionFlag==false) {
-                SelectionFlag = true;
+            if(SelectionFlag==true) {
+                SelectionFlag = false;
             }
             else
-            {   // Set SelectionFlag to false
-                SelectionFlag = false;
+            {   const pointIndex = eventData.points[0].pointIndex;
+
+                // Set SelectionFlag to true
+                SelectionFlag = true;
+                unhighlightTracePoints();
+                highlightTracePoints(pointIndex);
+                updateTable(pointIndex);
             }
         }
 
@@ -280,12 +322,7 @@
         });
 
         // Specific event listener of efficiency plot
-        plotDiv1.on('plotly_click', function(eventData) {
-            // Seach for detailed view
-            if (eventData?.points?.length > 0) {
-                toggleSelectionFlag();
-            }
-        });
+        plotDiv1.on('plotly_click', handleUserClick)
 
         //---- Loss plot -------------------------------------------------------------------------------
 
@@ -322,16 +359,9 @@
             }
         });
 
-        plotDiv2.on('plotly_click', function(eventData) {
-            // Seach for detailed view
-            if (eventData?.points?.length > 0) {
-                toggleSelectionFlag();
-            }
-        });
-
+        plotDiv2.on('plotly_click', handleUserClick)
 
     </script>
 </body>
 </html>
-
 
