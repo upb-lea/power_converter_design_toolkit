@@ -245,8 +245,6 @@ class CapacitorSelection:
         :param debug: True to use debug mode which stops earlier
         :type debug: bool
         """
-        number_cpus = cpu_count()
-
         # Check if class is initialized and capacitor_in_circuit is valid
         if len(self._optimization_config_list) == 0:
             raise ValueError("Capacitor selection class is no initialized")
@@ -254,7 +252,8 @@ class CapacitorSelection:
             raise ValueError(f"Invalid parameter value 'capacitor_in_circuit'={capacitor_in_circuit}.\n"
                              f"Value has to be between 0 and {len(self._optimization_config_list)-1}.")
 
-        with Pool(processes=number_cpus) as pool:
+        number_processes = min(cpu_count(), len(self._optimization_config_list))    
+        with Pool(processes=number_processes) as pool:
             parameters = []
             for act_optimization_configuration in self._optimization_config_list[capacitor_in_circuit]:
                 parameters.append((

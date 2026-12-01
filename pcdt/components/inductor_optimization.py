@@ -512,11 +512,10 @@ class InductorOptimization:
             raise ValueError(f"Inductor reluctance handler: Invalid parameter value 'inductor_in_circuit'={inductor_in_circuit}.\n"
                              f"Value has to be between 0 and {len(self._optimization_config_list)-1}.")
 
-        number_cpus = cpu_count()
-
         parameter_set_list = self._generate_optimization_parameter(circuit_study_name, inductor_in_circuit, debug)
 
-        with Pool(processes=number_cpus) as pool:
+        number_processes = min(cpu_count(), len(parameter_set_list))
+        with Pool(processes=number_processes) as pool:
             # Perform parallel calculation
             pool.starmap(func=InductorOptimization._optimize_reluctance_model, iterable=parameter_set_list)
 
@@ -538,11 +537,9 @@ class InductorOptimization:
             raise ValueError(f"Inductor simulation handler:: Invalid parameter value 'inductor_in_circuit'={inductor_in_circuit}.\n"
                              f"Value has to be between 0 and {len(self._optimization_config_list)-1}.")
 
-        number_cpus = cpu_count()
-
         parameter_set_list = self._generate_optimization_parameter(circuit_study_name, inductor_in_circuit, debug)
-
-        with Pool(processes=number_cpus) as pool:
+        number_processes = min(cpu_count(), len(parameter_set_list))
+        with Pool(processes=number_processes) as pool:
             # Perform parallel calculation
             pool.starmap(func=InductorOptimization._fem_simulation, iterable=parameter_set_list)
 

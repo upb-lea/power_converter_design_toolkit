@@ -591,11 +591,9 @@ class TransformerOptimization:
             raise ValueError(f"Transformer reluctance handler: Invalid parameter value 'transformer_in_circuit'={transformer_in_circuit}.\n"
                              f"Value has to be between 0 and {len(self._optimization_config_list)-1}.")
 
-        number_cpus = cpu_count()
-
         parameter_set_list = self._generate_optimization_parameter(circuit_study_name, transformer_in_circuit, debug)
-
-        with Pool(processes=number_cpus) as pool:
+        number_processes = min(cpu_count(), len(parameter_set_list))
+        with Pool(processes=number_processes) as pool:
             # Perform parallel calculation
             pool.starmap(func=TransformerOptimization._optimize_reluctance_model, iterable=parameter_set_list)
 
@@ -617,11 +615,9 @@ class TransformerOptimization:
             raise ValueError(f"Transformer simulation handler: Invalid parameter value 'transformer_in_circuit'={transformer_in_circuit}.\n"
                              f"Value has to be between 0 and {len(self._optimization_config_list)-1}.")
 
-        number_cpus = cpu_count()
-
         parameter_set_list = self._generate_optimization_parameter(circuit_study_name, transformer_in_circuit, debug)
-
-        with Pool(processes=number_cpus) as pool:
+        number_processes = min(cpu_count(), len(parameter_set_list))
+        with Pool(processes=number_processes) as pool:
             # Perform parallel calculation
             pool.starmap(func=TransformerOptimization._fem_simulation, iterable=parameter_set_list)
 
