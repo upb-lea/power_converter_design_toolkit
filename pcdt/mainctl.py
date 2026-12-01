@@ -1513,7 +1513,7 @@ class MainCtl:
 
         if not is_summary_loaded:
             GDefConf.generate_default_summary_toml(summary_toml_file_path)
-            raise ValueError(f"General toml configuration file: {summary_toml_file_path} is corrupt.\n"
+            raise ValueError(f"Summary toml configuration file: {summary_toml_file_path} is corrupt.\n"
                              f"A default file is generated and needs to be updated and the old file was being backed up!!")
 
         # Verify toml data and transfer to class
@@ -1686,7 +1686,7 @@ class MainCtl:
 
             if not is_capacitor_loaded:
                 GDefConf.generate_default_capacitor_toml(file_path, index, self._circuit_optimization.get_topology_type())
-                raise ValueError(f"General toml configuration file: {file_path} is corrupt.\n"
+                raise ValueError(f"Capacitor toml configuration file: {file_path} is corrupt.\n"
                                  f"for the required capacitor {index}\n"
                                  f"A default file is generated and needs to be updated and the corrupt file was being backed up!")
 
@@ -1746,7 +1746,7 @@ class MainCtl:
 
             if not is_inductor_loaded:
                 GDefConf.generate_default_inductor_toml(file_path, index, self._circuit_optimization.get_topology_type())
-                raise ValueError(f"General toml configuration file: {file_path} is corrupt.\n"
+                raise ValueError(f"Inductor toml configuration file: {file_path} is corrupt.\n"
                                  f"for the required inductor {index}\n"
                                  f"A default file is generated and needs to be updated and the corrupt file was being backed up!")
 
@@ -1830,7 +1830,7 @@ class MainCtl:
 
             if not is_transformer_loaded:
                 GDefConf.generate_default_transformer_toml(file_path, index, self._circuit_optimization.get_topology_type())
-                raise ValueError(f"General toml configuration file: {file_path} is corrupt.\n"
+                raise ValueError(f"Transformer toml configuration file: {file_path} is corrupt.\n"
                                  f"for the required transformer {index}\n"
                                  f"A default file is generated and needs to be updated and the corrupt file was being backed up!")
 
