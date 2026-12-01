@@ -254,8 +254,8 @@ class HandleDabDto:
 
         calc_from_config = d_dtos.CalcFromCircuitConfig(
             Lc2_=Lc2_,
-            t_j_1=config.transistor_dto_1.t_j_max_op,
-            t_j_2=config.transistor_dto_2.t_j_max_op,
+            t_j_1=config.transistor_dto_1.t_j_max_incl_safety,
+            t_j_2=config.transistor_dto_2.t_j_max_incl_safety,
             c_oss_par_1=config.transistor_dto_1.c_oss + config.c_par_1,
             c_oss_par_2=config.transistor_dto_2.c_oss + config.c_par_2,
             c_oss_1=config.transistor_dto_1.c_oss,
@@ -355,16 +355,16 @@ class HandleDabDto:
                                                                                                                 dto.calc_modulation.tau2[vec_vvp])
             p_turn_off_1a[vec_vvp] = transistor_turn_off_loss(
                 float(i_turn_off_1a[vec_vvp]), dto.input_config.transistor_dto_1, dto.input_config.mesh_v1[vec_vvp],
-                dto.input_config.transistor_dto_1.t_j_max_op - TRANSISTOR_TEMPERATURE_SAFETY_MARGIN, dto.input_config.fs, dto.input_config.c_par_1)
+                dto.input_config.transistor_dto_1.t_j_max_incl_safety, dto.input_config.fs, dto.input_config.c_par_1)
             p_turn_off_1b[vec_vvp] = transistor_turn_off_loss(
                 float(i_turn_off_1b[vec_vvp]), dto.input_config.transistor_dto_1, dto.input_config.mesh_v1[vec_vvp],
-                dto.input_config.transistor_dto_1.t_j_max_op - TRANSISTOR_TEMPERATURE_SAFETY_MARGIN, dto.input_config.fs, dto.input_config.c_par_1)
+                dto.input_config.transistor_dto_1.t_j_max_incl_safety, dto.input_config.fs, dto.input_config.c_par_1)
             p_turn_off_2a[vec_vvp] = transistor_turn_off_loss(
                 float(i_turn_off_2a[vec_vvp]), dto.input_config.transistor_dto_2, dto.input_config.mesh_v2[vec_vvp],
-                dto.input_config.transistor_dto_2.t_j_max_op - TRANSISTOR_TEMPERATURE_SAFETY_MARGIN, dto.input_config.fs, dto.input_config.c_par_2)
+                dto.input_config.transistor_dto_2.t_j_max_incl_safety, dto.input_config.fs, dto.input_config.c_par_2)
             p_turn_off_2b[vec_vvp] = transistor_turn_off_loss(
                 float(i_turn_off_2b[vec_vvp]), dto.input_config.transistor_dto_2, dto.input_config.mesh_v2[vec_vvp],
-                dto.input_config.transistor_dto_2.t_j_max_op - TRANSISTOR_TEMPERATURE_SAFETY_MARGIN, dto.input_config.fs, dto.input_config.c_par_2)
+                dto.input_config.transistor_dto_2.t_j_max_incl_safety, dto.input_config.fs, dto.input_config.c_par_2)
 
         if dto.calc_losses is not None:  # mypy
             p_m1_cond = dto.calc_losses.p_m1_conduction
@@ -997,7 +997,7 @@ class HandleDabDto:
 
         transistor_dto = d_dtos.TransistorDTO(
             name=transistor.name,
-            t_j_max_op=t_j_recommended,
+            t_j_max_incl_safety=t_j_recommended,
             v_oss=v_interp,
             c_oss=c_oss,
             q_oss=q_oss,
@@ -1300,11 +1300,11 @@ class HandleDabDto:
         circuit_r_th_1_jhs = circuit_dto.input_config.transistor_dto_1.r_th_jc + r_th_copper_coin_1 + circuit_r_th_tim_1
         circuit_r_th_2_jhs = circuit_dto.input_config.transistor_dto_2.r_th_jc + r_th_copper_coin_2 + circuit_r_th_tim_2
 
-        circuit_heat_sink_max_1_array = (circuit_dto.input_config.transistor_dto_1.t_j_max_op - circuit_r_th_1_jhs * b1_transistor_loss_matrix)
-        circuit_heat_sink_max_2_array = (circuit_dto.input_config.transistor_dto_2.t_j_max_op - circuit_r_th_2_jhs * b2_transistor_loss_matrix)
+        circuit_heat_sink_max_1_array = (circuit_dto.input_config.transistor_dto_1.t_j_max_incl_safety - circuit_r_th_1_jhs * b1_transistor_loss_matrix)
+        circuit_heat_sink_max_2_array = (circuit_dto.input_config.transistor_dto_2.t_j_max_incl_safety - circuit_r_th_2_jhs * b2_transistor_loss_matrix)
 
         circuit_thermal_0 = CircuitThermal(
-            t_j_max=circuit_dto.input_config.transistor_dto_1.t_j_max_op,
+            t_j_max=circuit_dto.input_config.transistor_dto_1.t_j_max_incl_safety,
             r_th_jhs=circuit_r_th_1_jhs,
             area=4 * copper_coin_area_1,
             loss_array=b1_transistor_loss_matrix,
@@ -1312,7 +1312,7 @@ class HandleDabDto:
         )
 
         circuit_thermal_1 = CircuitThermal(
-            t_j_max=circuit_dto.input_config.transistor_dto_2.t_j_max_op,
+            t_j_max=circuit_dto.input_config.transistor_dto_2.t_j_max_incl_safety,
             r_th_jhs=circuit_r_th_2_jhs,
             area=4 * copper_coin_area_2,
             loss_array=b2_transistor_loss_matrix,

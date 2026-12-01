@@ -16,7 +16,7 @@ class TransistorDTO:
     """Contains constant transistor information."""
 
     name: str
-    t_j_max_op: np.ndarray
+    t_j_max_incl_safety: np.ndarray
     v_oss: np.ndarray  # voltage steps for c_oss, q_oss and e_oss
     c_oss: np.ndarray
     q_oss: np.ndarray
