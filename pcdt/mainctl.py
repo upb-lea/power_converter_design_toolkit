@@ -1921,6 +1921,14 @@ class MainCtl:
             raise ValueError("Heat sink optimization parameter in file "
                              f"{HEAT_SINK_CONF_TOML} are inconsistent!\n", issue_report)
 
+        self._circuit_optimization.set_copper_coin_thermal_settings(pcdt.CopperCoinThermalSettings(
+            factor_pcb_area_copper_coin=toml_heat_sink.settings.factor_pcb_area_copper_coin,
+            factor_bottom_area_copper_coin=toml_heat_sink.settings.factor_bottom_area_copper_coin,
+            thermal_conductivity_copper=toml_heat_sink.settings.thermal_conductivity_copper,
+            height_pcb=toml_heat_sink.settings.height_pcb,
+            height_pcb_heat_sink=toml_heat_sink.settings.height_pcb_heat_sink,
+        ))
+
         # Check, if heat sink optimization is to skip
         if self._heat_sink_study_data.calculation_mode == CalcModeEnum.skip_mode:
             # Check if the optimization is skippable

@@ -19,6 +19,7 @@ from scipy.interpolate import RegularGridInterpolator as RGI
 import pcdt.topology.sbc.sbc_datasets_dtos as s_dtos
 import pcdt.components.component_dtos as c_dtos
 from pcdt.components.heat_sink_optimization import ThermalCalcSupport
+from pcdt.components.heat_sink_dtos import CopperCoinThermalSettings
 import pcdt.topology.sbc.sbc_currents as sbc_currents
 from pcdt.topology.sbc.sbc_circuit_topology_dtos import CircuitSampling
 from pcdt.constants import TRANSISTOR_TEMPERATURE_SAFETY_MARGIN
@@ -661,7 +662,8 @@ class HandleTransistorDto:
     @staticmethod
     def generate_thermal_transistor_parameters(circuit_dto: s_dtos.SbcCircuitDTO,
                                                transistor_hs_cooling: c_dtos.ComponentCooling,
-                                               transistor_ls_cooling: c_dtos.ComponentCooling) -> s_dtos.SbcCircuitDTO:
+                                               transistor_ls_cooling: c_dtos.ComponentCooling,
+                                               copper_coin_settings: CopperCoinThermalSettings) -> s_dtos.SbcCircuitDTO:
         """
         Generate the transistor thermal parameters.
 
@@ -671,6 +673,8 @@ class HandleTransistorDto:
         :type  transistor_hs_cooling: ComponentCooling
         :param transistor_ls_cooling: Transistor cooling
         :type  transistor_ls_cooling: ComponentCooling
+        :param copper_coin_settings: Copper-coin thermal model settings from HeatSinkConf.toml
+        :type copper_coin_settings: CopperCoinThermalSettings
         :return:
         """
         if circuit_dto.calc_losses is None:
@@ -681,9 +685,9 @@ class HandleTransistorDto:
 
         # get all the losses in a matrix
         r_th_copper_coin_1, copper_coin_area_1 = ThermalCalcSupport.calculate_r_th_copper_coin(
-            circuit_dto.input_config.transistor_dto_1.cooling_area)
+            circuit_dto.input_config.transistor_dto_1.cooling_area, settings=copper_coin_settings)
         r_th_copper_coin_2, copper_coin_area_2 = ThermalCalcSupport.calculate_r_th_copper_coin(
-            circuit_dto.input_config.transistor_dto_2.cooling_area)
+            circuit_dto.input_config.transistor_dto_2.cooling_area, settings=copper_coin_settings)
 
         circuit_r_th_tim_1 = ThermalCalcSupport.calculate_r_th_tim(
             copper_coin_area_1, transistor_hs_cooling)

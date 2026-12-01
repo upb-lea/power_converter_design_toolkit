@@ -14,10 +14,36 @@ import pcdt.components.heat_sink_optimization as test_circuit
 import pcdt.toml_checker as tc
 import pcdt.server_ctl_dtos
 from pcdt.components.heat_sink_optimization import HeatSinkOptimization
+from pcdt.components.heat_sink_optimization import ThermalCalcSupport
+from pcdt.components.heat_sink_dtos import CopperCoinThermalSettings
 from pcdt.constant_path import HEAT_SINK_CONF_TOML
 
 # Enable logger
 pytestlogger = logging.getLogger(__name__)
+
+
+def test_calculate_r_th_copper_coin_uses_configured_parameters() -> None:
+    """All copper-coin settings from TOML must affect the thermal calculation."""
+    cooling_area = 4e-3
+    settings = CopperCoinThermalSettings(
+        factor_pcb_area_copper_coin=2.0,
+        factor_bottom_area_copper_coin=0.5,
+        thermal_conductivity_copper=100.0,
+        height_pcb=2.3e-3,
+        height_pcb_heat_sink=4.5e-3,
+    )
+
+    r_th, effective_bottom_area = ThermalCalcSupport.calculate_r_th_copper_coin(
+        cooling_area, settings=settings)
+
+    effective_pcb_area = cooling_area / settings.factor_pcb_area_copper_coin
+    expected_bottom_area = effective_pcb_area / settings.factor_bottom_area_copper_coin
+    expected_r_th = (
+        1 / settings.thermal_conductivity_copper * settings.height_pcb / effective_pcb_area + \
+        1 / settings.thermal_conductivity_copper * settings.height_pcb_heat_sink / expected_bottom_area
+    )
+    assert effective_bottom_area == pytest.approx(expected_bottom_area)
+    assert r_th == pytest.approx(expected_r_th)
 
 
 class TestCase(Enum):
@@ -115,6 +141,8 @@ def test_verify_optimization_parameter(test_index: int, test_type: TestCase) -> 
         [[1e-18, 1e-18], [0.09999, 0.09999], [0.01, 0.055], [0.04, 0.035], [0.06], [0.01, 0.08, 0.083], [0, 0.03], [0.06, 0.1]])
     float_value_list_configuration_gt0_lt25: list[float] = [1e-17, 24.991, 3.4, 7.4, 3.343, 6.6, 0, 25]
     float_value_list_configuration_ge80_le200: list[float] = [80, 200, 130.78, 182.3, 133.1, 99.76, 79.7, 200.001]
+    height_pcb_values: list[float] = [1e-4, 0.01, 1.55e-3, 2e-3, 3e-3, 5e-3, 0, 0.010001]
+    height_pcb_heat_sink_values: list[float] = [1e-4, 0.1, 3e-3, 2e-3, 3e-3, 5e-3, 0, 0.100001]
     float_value_list_configuration_gt0_lt10: list[float] = [1.1e-20, 9.99, 5.5, 3.2, 0.38, 7.6, -0, 10]
     float_value_list_configuration_gem40_le125: list[float] = [-40, 125, 80.1, 105.55, -21.3, 105.5, -40.21, 275]
     int_value_list_configuration_ge2_le3 = [2, 3, 2, 3, 2, 3, 1, 4]
@@ -132,7 +160,9 @@ def test_verify_optimization_parameter(test_index: int, test_type: TestCase) -> 
             number_directions=int_value_list_configuration_ge2_le3[test_index],
             factor_pcb_area_copper_coin=float_value_list_configuration_gt0_lt10[test_index],
             factor_bottom_area_copper_coin=float_value_list_configuration_gt0_lt10[test_index],
-            thermal_conductivity_copper=float_value_list_configuration_ge80_le200[test_index]),
+            thermal_conductivity_copper=float_value_list_configuration_ge80_le200[test_index],
+            height_pcb=height_pcb_values[test_index],
+            height_pcb_heat_sink=height_pcb_heat_sink_values[test_index]),
         boundary_conditions=pcdt.TomlHeatSinkBoundaryConditions(
             t_ambient=float_value_list_configuration_gem40_le125[test_index],
             t_hs_max=float_value_list_configuration_gem40_le125[test_index],
@@ -143,7 +173,8 @@ def test_verify_optimization_parameter(test_index: int, test_type: TestCase) -> 
     min_max_list_name_list: list[str] = ["height_c_min_max_list", "width_b_min_max_list", "length_l_min_max_list",
                                          "height_d_min_max_list", "number_cooling_channels_n_min_max_list", "thickness_fin_t_min_max_list"]
     value_name_list: list[str] = (["number_directions", "factor_pcb_area_copper_coin", "factor_bottom_area_copper_coin",
-                                   "thermal_conductivity_copper", "t_ambient", "t_hs_max", "area_min"])
+                                   "thermal_conductivity_copper", "height_pcb", "height_pcb_heat_sink",
+                                   "t_ambient", "t_hs_max", "area_min"])
 
     # Perform the test
     is_consistent, error_report = test_circuit.HeatSinkOptimization.verify_optimization_parameter(test_heat_sink_parameter)
@@ -258,6 +289,8 @@ def test_initialize_heat_sink_optimization(test_type: TestCase, is_error: bool) 
             factor_pcb_area_copper_coin=0.5,
             factor_bottom_area_copper_coin=0.5,
             thermal_conductivity_copper=120.0,
+            height_pcb=1.55e-3,
+            height_pcb_heat_sink=3.0e-3,
         ),
         boundary_conditions=tc.TomlHeatSinkBoundaryConditions(
             t_ambient=25.0,

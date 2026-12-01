@@ -132,7 +132,22 @@ class HeatSinkOptimization:
             inconsistency_report = inconsistency_report + issue_report
             is_consistent = False
 
-        # Perform the boundary check for number_directions
+        # Perform the boundary check for copper-coin geometry
+        is_check_passed, issue_report = pcdt.BoundaryCheck.check_float_value(
+            0, 0.01, toml_heat_sink.settings.height_pcb, f"{group_name}: height_pcb [m]",
+            c_flag.check_exclusive, c_flag.check_inclusive)
+        if not is_check_passed:
+            inconsistency_report = inconsistency_report + issue_report
+            is_consistent = False
+
+        is_check_passed, issue_report = pcdt.BoundaryCheck.check_float_value(
+            0, 0.1, toml_heat_sink.settings.height_pcb_heat_sink, f"{group_name}: height_pcb_heat_sink [m]",
+            c_flag.check_exclusive, c_flag.check_inclusive)
+        if not is_check_passed:
+            inconsistency_report = inconsistency_report + issue_report
+            is_consistent = False
+
+        # Perform the boundary check for copper thermal conductivity
         is_check_passed, issue_report = pcdt.BoundaryCheck.check_float_value(
             80, 200, toml_heat_sink.settings.thermal_conductivity_copper, f"{group_name}: thermal_conductivity_copper",
             c_flag.check_inclusive, c_flag.check_inclusive)
@@ -278,30 +293,23 @@ class ThermalCalcSupport:
     """Provides functions to calculate the thermal resistance."""
 
     @staticmethod
-    def calculate_r_th_copper_coin(cooling_area: float, height_pcb: float = 1.55e-3,
-                                   height_pcb_heat_sink: float = 3.0e-3) -> tuple[float, float]:
+    def calculate_r_th_copper_coin(cooling_area: float, *, settings: CopperCoinThermalSettings) -> tuple[float, float]:
         """
         Calculate the thermal resistance of the copper coin.
 
         Assumptions are made with some geometry factors from a real copper coin for TO263 housing.
         :param cooling_area: cooling area in m²
         :type cooling_area: float
-        :param height_pcb: PCB thickness, e.g. 1.55 mm
-        :type height_pcb: float
-        :param height_pcb_heat_sink: Distance from PCB to heat sink in m
-        :type height_pcb_heat_sink: float
+        :param settings: Geometry factors, copper conductivity and layer heights from HeatSinkConf.toml
+        :type settings: CopperCoinThermalSettings
         :return: r_th_copper_coin, effective_copper_coin_cooling_area
         :rtype: tuple[float, float]
         """
-        factor_pcb_area_copper_coin = 1.42
-        factor_bottom_area_copper_coin = 0.39
-        thermal_conductivity_copper = 136  # W/(m*K)
+        effective_pcb_cooling_area = cooling_area / settings.factor_pcb_area_copper_coin
+        effective_bottom_cooling_area = effective_pcb_cooling_area / settings.factor_bottom_area_copper_coin
 
-        effective_pcb_cooling_area = cooling_area / factor_pcb_area_copper_coin
-        effective_bottom_cooling_area = effective_pcb_cooling_area / factor_bottom_area_copper_coin
-
-        r_pcb = 1 / thermal_conductivity_copper * height_pcb / effective_pcb_cooling_area
-        r_bottom = 1 / thermal_conductivity_copper * height_pcb_heat_sink / effective_bottom_cooling_area
+        r_pcb = 1 / settings.thermal_conductivity_copper * settings.height_pcb / effective_pcb_cooling_area
+        r_bottom = (1 / settings.thermal_conductivity_copper * settings.height_pcb_heat_sink / effective_bottom_cooling_area)
 
         r_copper_coin = r_pcb + r_bottom
 

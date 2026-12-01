@@ -1876,7 +1876,8 @@ class DabCircuitOptimization(CircuitOptimizationBase[dab_tc.TomlDabGeneral, dab_
                 tim_conductivity=self._toml_circuit.thermal_data.transistor_b2_cooling[1])
             # generate the thermal parameters for the given design
             dto = HandleDabDto.add_transistor_turn_off_currents_losses(dto)
-            dto = HandleDabDto.generate_thermal_transistor_parameters(dto, transistor_b1_cooling, transistor_b2_cooling)
+            dto = HandleDabDto.generate_thermal_transistor_parameters(
+                dto, transistor_b1_cooling, transistor_b2_cooling, self.copper_coin_thermal_settings)
 
             HandleDabDto.save(dto, dto.circuit_id, directory=dto_directory, timestamp=False)
 

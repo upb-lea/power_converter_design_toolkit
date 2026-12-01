@@ -16,6 +16,7 @@ from pcdt.datasets_dtos import (FilterData, StudyData, PlotData, CapacitorConfig
                                 InductorConfiguration, TransformerConfiguration)
 from pcdt.server_ctl_dtos import ProgressData
 from pcdt.components.component_dtos import CapacitorRequirements, InductorRequirements, TransformerRequirements
+from pcdt.components.heat_sink_dtos import CopperCoinThermalSettings
 from pcdt.circuit_enums import CalcModeEnum, TemplateType, TopologyEnum
 from pcdt.constant_path import FILTERED_RESULTS_PATH
 
@@ -50,6 +51,23 @@ class CircuitOptimizationBase(Generic[T_G_D, T_C_D], ABC):
         """Initialize the member variables."""
         self.project_directory: str = ""
         self.circuit_study_data: StudyData = StudyData("", "", CalcModeEnum.new_mode)
+        self._copper_coin_thermal_settings: CopperCoinThermalSettings | None = None
+
+    @property
+    def copper_coin_thermal_settings(self) -> CopperCoinThermalSettings:
+        """Copper-coin thermal parameters used while filtering circuit results."""
+        if self._copper_coin_thermal_settings is None:
+            raise RuntimeError("Copper-coin thermal settings must be loaded from HeatSinkConf.toml before filtering.")
+        return self._copper_coin_thermal_settings
+
+    def set_copper_coin_thermal_settings(self, settings: CopperCoinThermalSettings) -> None:
+        """
+        Set copper-coin parameters from the heat-sink configuration.
+        
+        :param settings: Thermal cooling settings
+        :type settings: CopperCoinThermalSettings
+        """
+        self._copper_coin_thermal_settings = settings
 
     def init_study_information(self, study_name: str, project_directory: str,
                                sub_directory: str, calculation_mode: CalcModeEnum) -> None:
