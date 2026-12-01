@@ -252,16 +252,16 @@ class CapacitorSelection:
             raise ValueError(f"Invalid parameter value 'capacitor_in_circuit'={capacitor_in_circuit}.\n"
                              f"Value has to be between 0 and {len(self._optimization_config_list)-1}.")
 
-        number_processes = min(cpu_count(), len(self._optimization_config_list))    
-        with Pool(processes=number_processes) as pool:
-            parameters = []
-            for act_optimization_configuration in self._optimization_config_list[capacitor_in_circuit]:
-                parameters.append((
-                    capacitor_in_circuit,
-                    act_optimization_configuration,
-                    filter_data,
-                    act_optimization_configuration.factor_dc_losses_min_max_list,
-                    debug
-                ))
+        parameters = []
+        for act_optimization_configuration in self._optimization_config_list[capacitor_in_circuit]:
+            parameters.append((
+                capacitor_in_circuit,
+                act_optimization_configuration,
+                filter_data,
+                act_optimization_configuration.factor_dc_losses_min_max_list,
+                debug
+            ))
 
+        number_processes = min(cpu_count(), len(parameters))
+        with Pool(processes=number_processes) as pool:
             pool.starmap(func=CapacitorSelection._start_optimization, iterable=parameters)
