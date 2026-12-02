@@ -144,7 +144,8 @@ def test_verify_optimization_parameter(test_index: int, test_type: TestCase) -> 
     height_pcb_values: list[float] = [1e-4, 0.01, 1.55e-3, 2e-3, 3e-3, 5e-3, 0, 0.010001]
     height_pcb_heat_sink_values: list[float] = [1e-4, 0.1, 3e-3, 2e-3, 3e-3, 5e-3, 0, 0.100001]
     float_value_list_configuration_gt0_lt10: list[float] = [1.1e-20, 9.99, 5.5, 3.2, 0.38, 7.6, -0, 10]
-    float_value_list_configuration_gem40_le125: list[float] = [-40, 125, 80.1, 105.55, -21.3, 105.5, -40.21, 275]
+    t_ambient_values: list[float] = [-40, 124, 80.1, 105.55, -21.3, 105.5, -40.21, 125.1]
+    t_hs_max_values: list[float] = [-39, 125, 80.2, 105.65, -20.3, 110, -40.2, 126]
     int_value_list_configuration_ge2_le3 = [2, 3, 2, 3, 2, 3, 1, 4]
 
     # Initialize the transformer parameters
@@ -164,8 +165,8 @@ def test_verify_optimization_parameter(test_index: int, test_type: TestCase) -> 
             height_pcb=height_pcb_values[test_index],
             height_pcb_heat_sink=height_pcb_heat_sink_values[test_index]),
         boundary_conditions=pcdt.TomlHeatSinkBoundaryConditions(
-            t_ambient=float_value_list_configuration_gem40_le125[test_index],
-            t_hs_max=float_value_list_configuration_gem40_le125[test_index],
+            t_ambient=t_ambient_values[test_index],
+            t_hs_max=t_hs_max_values[test_index],
             area_min=float_value_list_configuration_gt0_lt25[test_index]),
     )
 
@@ -195,7 +196,6 @@ def test_verify_optimization_parameter(test_index: int, test_type: TestCase) -> 
 
         # Error is indicated
         assert not is_consistent
-
     elif test_type == TestCase.ExceedLowerLimit:
         # Check if all minimum-maximum list parameters are identified
         for parameter_name in min_max_list_name_list:
@@ -244,6 +244,47 @@ def test_verify_optimization_parameter(test_index: int, test_type: TestCase) -> 
         # Error is indicated
         assert not is_consistent
 ################
+
+
+@pytest.mark.parametrize("t_hs_max", [25.0, 24.9])
+def test_heat_sink_max_temperature_must_exceed_ambient(t_hs_max: float) -> None:
+    """Check that the maximum heat-sink temperature exceeds ambient temperature.
+
+    Equal or lower heat-sink limits are infeasible for positive heat-sink losses.
+
+    :param t_hs_max: Maximum heat-sink temperature used in the validation case
+    :type t_hs_max: float
+    """
+
+    heat_sink = tc.TomlHeatSink(
+        design_space=tc.TomlHeatSinkDesignSpace(
+            height_c_min_max_list=[0.02, 0.08],
+            width_b_min_max_list=[0.02, 0.08],
+            length_l_min_max_list=[0.08, 0.20],
+            height_d_min_max_list=[0.001, 0.003],
+            number_cooling_channels_n_min_max_list=[5, 20],
+            thickness_fin_t_min_max_list=[0.001, 0.005],
+        ),
+        settings=tc.TomlHeatSinkSettings(
+            number_directions=3,
+            factor_pcb_area_copper_coin=1.42,
+            factor_bottom_area_copper_coin=0.39,
+            thermal_conductivity_copper=136,
+            height_pcb=1.55e-3,
+            height_pcb_heat_sink=3e-3,
+        ),
+        boundary_conditions=tc.TomlHeatSinkBoundaryConditions(
+            t_ambient=25.0,
+            t_hs_max=t_hs_max,
+            area_min=0.001,
+        ),
+    )
+
+    is_consistent, issue_report = HeatSinkOptimization.verify_optimization_parameter(heat_sink)
+
+    assert not is_consistent
+    assert "t_hs_max" in issue_report
+    assert "t_ambient" in issue_report
 
 #########################################################################################################
 # test of initialize_heat_sink_optimization
