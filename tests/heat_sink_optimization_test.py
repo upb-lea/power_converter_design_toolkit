@@ -255,7 +255,6 @@ def test_heat_sink_max_temperature_must_exceed_ambient(t_hs_max: float) -> None:
     :param t_hs_max: Maximum heat-sink temperature used in the validation case
     :type t_hs_max: float
     """
-
     heat_sink = tc.TomlHeatSink(
         design_space=tc.TomlHeatSinkDesignSpace(
             height_c_min_max_list=[0.02, 0.08],

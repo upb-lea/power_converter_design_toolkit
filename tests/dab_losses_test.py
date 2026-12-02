@@ -1,10 +1,9 @@
 """Tests for DAB transistor loss calculations."""
 
-from types import SimpleNamespace
-
 import numpy as np
 import pytest
 
+from pcdt.topology.dab.dab_datasets_dtos import TransistorDTO
 from pcdt.topology.dab.dab_losses import transistor_turn_off_loss
 
 
@@ -23,19 +22,34 @@ def test_turn_off_loss_interpolates_and_extrapolates_energy(current: float, expe
     :param expected_power: Expected turn-off loss in W
     :type expected_power: float
     """
-    transistor_dto = SimpleNamespace(
+    transistor_dto = TransistorDTO(
         name="test transistor",
+        t_j_max_incl_safety=np.array([25.0]),
+        v_oss=np.array([0.0, 100.0]),
+        c_oss=np.array([0.0, 0.0]),
+        q_oss=np.array([0.0, 0.0]),
+        e_oss=np.array([0.0, 0.0]),
+        housing_area=np.float64(1.0),
+        cooling_area=np.float64(1.0),
+        r_th_jc=np.array([1.0]),
+        r_channel=np.array([1.0]),
+        turn_on_current_vec=np.array([0.0, 1.0]),
+        turn_on_energy_vec=np.array([0.0, 0.0]),
+        turn_on_temperature=np.float64(25.0),
+        turn_on_voltage=np.float64(100.0),
+        turn_on_fit_factors=None,
         turn_off_fit_factors=None,
         turn_off_current_vec=np.array([0.0, 1.0, 2.0]),
         turn_off_energy_vec=np.array([0.0, 10.0, 25.0]),
-        turn_off_voltage=100.0,
+        turn_off_temperature=np.float64(25.0),
+        turn_off_voltage=np.float64(100.0),
     )
 
     power = transistor_turn_off_loss(
         transistor_turn_off_current=current,
         transistor_dto=transistor_dto,
         v_dc=np.array(100.0),
-        temperature=25.0,
+        temperature=np.array(25.0),
         f_s=2.0,
         c_par=0.0,
     )
