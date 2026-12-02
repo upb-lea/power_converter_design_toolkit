@@ -95,6 +95,43 @@ def calculate_turn_off_currents_single_operating_point(i_lc_full_time_current_wa
 
     return current_switching_1, current_switching_2
 
+
+def _interpolate_switching_energy(current: float, current_vec: np.ndarray, energy_vec: np.ndarray) -> float:
+    """Interpolate switching energy and linearly extrapolate outside the characterized current range.
+
+    In-range values use linear interpolation. Values below or above the range use the first or last segment's
+    slope, respectively. The result is clipped at zero because switching energy cannot be negative.
+
+    :param current: Absolute switching current in A
+    :type current: float
+    :param current_vec: Strictly increasing current samples in A
+    :type current_vec: np.ndarray
+    :param energy_vec: Switching-energy samples in J, aligned with ``current_vec``
+    :type energy_vec: np.ndarray
+    :return: Interpolated or extrapolated non-negative switching energy in J
+    :rtype: float
+    :raises ValueError: If the sample arrays are not matching 1D arrays with at least two points, or currents are not strictly increasing
+    """
+    if current_vec.ndim != 1 or energy_vec.ndim != 1 or current_vec.size != energy_vec.size or current_vec.size < 2:
+        raise ValueError("Switching-energy data must be equally sized 1D arrays with at least two points.")
+
+    current_steps = np.diff(current_vec)
+    if np.any(current_steps <= 0):
+        raise ValueError("Switching-energy current data must be strictly increasing.")
+
+    if current < current_vec[0]:
+        slope = (energy_vec[1] - energy_vec[0]) / current_steps[0]
+        energy = energy_vec[0] + slope * (current - current_vec[0])
+    elif current > current_vec[-1]:
+        slope = (energy_vec[-1] - energy_vec[-2]) / current_steps[-1]
+        energy = energy_vec[-1] + slope * (current - current_vec[-1])
+    else:
+        energy = np.interp(current, current_vec, energy_vec)
+
+    # Switching energy cannot be negative, including if an endpoint slope points downward.
+    return float(max(energy, 0.0))
+
+
 def transistor_turn_off_loss(transistor_turn_off_current: float, transistor_dto: d_dtos.TransistorDTO, v_dc: np.ndarray,
                              temperature: np.ndarray, f_s: float, c_par: float) -> float:
     """
@@ -141,8 +178,9 @@ def transistor_turn_off_loss(transistor_turn_off_current: float, transistor_dto:
     # clip unrealistic values smaller then zero
     turn_off_energy_corrected_energy_voltage_vec = energy_vec_corrected.clip(min=0)
 
-    # interpolate the switching energy
-    turn_off_energy = np.interp(np.abs(transistor_turn_off_current), current_vec, turn_off_energy_corrected_energy_voltage_vec)
+    # Interpolate within the characterized range and extrapolate beyond it using the nearest endpoint slope.
+    turn_off_energy = _interpolate_switching_energy(
+        np.abs(transistor_turn_off_current), current_vec, turn_off_energy_corrected_energy_voltage_vec)
 
     # estimate the switching loss
     turn_off_power = turn_off_energy * f_s
