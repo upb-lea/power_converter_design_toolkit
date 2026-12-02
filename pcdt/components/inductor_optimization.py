@@ -6,7 +6,7 @@ import logging
 import copy
 import shutil
 import threading
-from multiprocessing import Pool, cpu_count, current_process
+from multiprocessing import Pool, cpu_count
 import traceback
 
 # 3rd party libraries
@@ -596,7 +596,9 @@ class InductorOptimization:
         :param debug: Debug DTO
         :type debug: pcdt.Debug
         """
-        process_number = current_process().name
+        # Use the OS PID so the worker workspace is unique even across pools
+        # created concurrently in the same parent process.
+        process_number = os.getpid()
 
         df_inductor = fmt.optimization.InductorOptimization.ReluctanceModel.study_to_df(act_io_config)
 
