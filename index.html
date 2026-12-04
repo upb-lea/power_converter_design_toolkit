@@ -183,6 +183,7 @@
 </li>
 <li class="toctree-l2"><a class="reference internal" href="intro.html#pcdt.CircuitOptimizationBase"><code class="docutils literal notranslate"><span class="pre">CircuitOptimizationBase</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CircuitOptimizationBase.add_time_domain_simulations"><code class="docutils literal notranslate"><span class="pre">CircuitOptimizationBase.add_time_domain_simulations()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CircuitOptimizationBase.copper_coin_thermal_settings"><code class="docutils literal notranslate"><span class="pre">CircuitOptimizationBase.copper_coin_thermal_settings</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CircuitOptimizationBase.filter_df_min_max"><code class="docutils literal notranslate"><span class="pre">CircuitOptimizationBase.filter_df_min_max()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CircuitOptimizationBase.filter_df_min_min"><code class="docutils literal notranslate"><span class="pre">CircuitOptimizationBase.filter_df_min_min()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CircuitOptimizationBase.filter_study_results"><code class="docutils literal notranslate"><span class="pre">CircuitOptimizationBase.filter_study_results()</span></code></a></li>
@@ -218,6 +219,7 @@
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CircuitOptimizationBase.plot_single_design_operating_points"><code class="docutils literal notranslate"><span class="pre">CircuitOptimizationBase.plot_single_design_operating_points()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CircuitOptimizationBase.r_th_per_unit_area_ind_heat_sink"><code class="docutils literal notranslate"><span class="pre">CircuitOptimizationBase.r_th_per_unit_area_ind_heat_sink</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CircuitOptimizationBase.r_th_per_unit_area_xfmr_heat_sink"><code class="docutils literal notranslate"><span class="pre">CircuitOptimizationBase.r_th_per_unit_area_xfmr_heat_sink</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CircuitOptimizationBase.set_copper_coin_thermal_settings"><code class="docutils literal notranslate"><span class="pre">CircuitOptimizationBase.set_copper_coin_thermal_settings()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CircuitOptimizationBase.start_proceed_study"><code class="docutils literal notranslate"><span class="pre">CircuitOptimizationBase.start_proceed_study()</span></code></a></li>
 </ul>
 </li>
@@ -238,6 +240,14 @@
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.ConfigurationDataEntryDto.configuration_name"><code class="docutils literal notranslate"><span class="pre">ConfigurationDataEntryDto.configuration_name</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.ConfigurationDataEntryDto.number_of_trials"><code class="docutils literal notranslate"><span class="pre">ConfigurationDataEntryDto.number_of_trials</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.ConfigurationDataEntryDto.progress_data"><code class="docutils literal notranslate"><span class="pre">ConfigurationDataEntryDto.progress_data</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="intro.html#pcdt.CopperCoinThermalSettings"><code class="docutils literal notranslate"><span class="pre">CopperCoinThermalSettings</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CopperCoinThermalSettings.factor_bottom_area_copper_coin"><code class="docutils literal notranslate"><span class="pre">CopperCoinThermalSettings.factor_bottom_area_copper_coin</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CopperCoinThermalSettings.factor_pcb_area_copper_coin"><code class="docutils literal notranslate"><span class="pre">CopperCoinThermalSettings.factor_pcb_area_copper_coin</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CopperCoinThermalSettings.height_pcb"><code class="docutils literal notranslate"><span class="pre">CopperCoinThermalSettings.height_pcb</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CopperCoinThermalSettings.height_pcb_heat_sink"><code class="docutils literal notranslate"><span class="pre">CopperCoinThermalSettings.height_pcb_heat_sink</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.CopperCoinThermalSettings.thermal_conductivity_copper"><code class="docutils literal notranslate"><span class="pre">CopperCoinThermalSettings.thermal_conductivity_copper</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="intro.html#pcdt.DataGeneration"><code class="docutils literal notranslate"><span class="pre">DataGeneration</span></code></a><ul>
@@ -782,6 +792,8 @@
 <li class="toctree-l2"><a class="reference internal" href="intro.html#pcdt.TomlHeatSinkSettings"><code class="docutils literal notranslate"><span class="pre">TomlHeatSinkSettings</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.TomlHeatSinkSettings.factor_bottom_area_copper_coin"><code class="docutils literal notranslate"><span class="pre">TomlHeatSinkSettings.factor_bottom_area_copper_coin</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.TomlHeatSinkSettings.factor_pcb_area_copper_coin"><code class="docutils literal notranslate"><span class="pre">TomlHeatSinkSettings.factor_pcb_area_copper_coin</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.TomlHeatSinkSettings.height_pcb"><code class="docutils literal notranslate"><span class="pre">TomlHeatSinkSettings.height_pcb</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.TomlHeatSinkSettings.height_pcb_heat_sink"><code class="docutils literal notranslate"><span class="pre">TomlHeatSinkSettings.height_pcb_heat_sink</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.TomlHeatSinkSettings.model_config"><code class="docutils literal notranslate"><span class="pre">TomlHeatSinkSettings.model_config</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.TomlHeatSinkSettings.number_directions"><code class="docutils literal notranslate"><span class="pre">TomlHeatSinkSettings.number_directions</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="intro.html#pcdt.TomlHeatSinkSettings.thermal_conductivity_copper"><code class="docutils literal notranslate"><span class="pre">TomlHeatSinkSettings.thermal_conductivity_copper</span></code></a></li>
