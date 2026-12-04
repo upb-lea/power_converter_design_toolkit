@@ -22,5 +22,8 @@
     number_directions=3
     factor_pcb_area_copper_coin = 1.42
     factor_bottom_area_copper_coin = 0.39
+    # PCB thickness and distance from PCB to heat sink in m
+    height_pcb = 1.55e-3
+    height_pcb_heat_sink = 3.0e-3
     # W/(m*K)
     thermal_conductivity_copper = 136

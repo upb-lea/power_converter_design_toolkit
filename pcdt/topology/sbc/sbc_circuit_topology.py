@@ -1409,7 +1409,8 @@ class SbcCircuitOptimization(CircuitOptimizationBase[sbc_tc.TomlSbcGeneral, sbc_
                 tim_thickness=self._toml_circuit.thermal_data.transistor_ls_cooling[0],
                 tim_conductivity=self._toml_circuit.thermal_data.transistor_ls_cooling[1])
             # generate the thermal parameters for the given design
-            dto = d_sets.HandleTransistorDto.generate_thermal_transistor_parameters(dto, transistor_hs_cooling, transistor_ls_cooling)
+            dto = d_sets.HandleTransistorDto.generate_thermal_transistor_parameters(
+                dto, transistor_hs_cooling, transistor_ls_cooling, self.copper_coin_thermal_settings)
 
             d_sets.HandleSbcDto.save(dto, dto.circuit_id, directory=dto_directory, timestamp=False)
 

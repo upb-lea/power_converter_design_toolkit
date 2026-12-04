@@ -1513,7 +1513,7 @@ class MainCtl:
 
         if not is_summary_loaded:
             GDefConf.generate_default_summary_toml(summary_toml_file_path)
-            raise ValueError(f"General toml configuration file: {summary_toml_file_path} is corrupt.\n"
+            raise ValueError(f"Summary toml configuration file: {summary_toml_file_path} is corrupt.\n"
                              f"A default file is generated and needs to be updated and the old file was being backed up!!")
 
         # Verify toml data and transfer to class
@@ -1686,7 +1686,7 @@ class MainCtl:
 
             if not is_capacitor_loaded:
                 GDefConf.generate_default_capacitor_toml(file_path, index, self._circuit_optimization.get_topology_type())
-                raise ValueError(f"General toml configuration file: {file_path} is corrupt.\n"
+                raise ValueError(f"Capacitor toml configuration file: {file_path} is corrupt.\n"
                                  f"for the required capacitor {index}\n"
                                  f"A default file is generated and needs to be updated and the corrupt file was being backed up!")
 
@@ -1746,7 +1746,7 @@ class MainCtl:
 
             if not is_inductor_loaded:
                 GDefConf.generate_default_inductor_toml(file_path, index, self._circuit_optimization.get_topology_type())
-                raise ValueError(f"General toml configuration file: {file_path} is corrupt.\n"
+                raise ValueError(f"Inductor toml configuration file: {file_path} is corrupt.\n"
                                  f"for the required inductor {index}\n"
                                  f"A default file is generated and needs to be updated and the corrupt file was being backed up!")
 
@@ -1830,7 +1830,7 @@ class MainCtl:
 
             if not is_transformer_loaded:
                 GDefConf.generate_default_transformer_toml(file_path, index, self._circuit_optimization.get_topology_type())
-                raise ValueError(f"General toml configuration file: {file_path} is corrupt.\n"
+                raise ValueError(f"Transformer toml configuration file: {file_path} is corrupt.\n"
                                  f"for the required transformer {index}\n"
                                  f"A default file is generated and needs to be updated and the corrupt file was being backed up!")
 
@@ -1920,6 +1920,14 @@ class MainCtl:
         if not is_consistent:
             raise ValueError("Heat sink optimization parameter in file "
                              f"{HEAT_SINK_CONF_TOML} are inconsistent!\n", issue_report)
+
+        self._circuit_optimization.set_copper_coin_thermal_settings(pcdt.CopperCoinThermalSettings(
+            factor_pcb_area_copper_coin=toml_heat_sink.settings.factor_pcb_area_copper_coin,
+            factor_bottom_area_copper_coin=toml_heat_sink.settings.factor_bottom_area_copper_coin,
+            thermal_conductivity_copper=toml_heat_sink.settings.thermal_conductivity_copper,
+            height_pcb=toml_heat_sink.settings.height_pcb,
+            height_pcb_heat_sink=toml_heat_sink.settings.height_pcb_heat_sink,
+        ))
 
         # Check, if heat sink optimization is to skip
         if self._heat_sink_study_data.calculation_mode == CalcModeEnum.skip_mode:

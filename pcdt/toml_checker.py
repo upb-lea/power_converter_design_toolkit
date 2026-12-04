@@ -323,6 +323,8 @@ class TomlHeatSinkSettings(BaseModel):
     factor_pcb_area_copper_coin: float
     factor_bottom_area_copper_coin: float
     thermal_conductivity_copper: float
+    height_pcb: float
+    height_pcb_heat_sink: float
 
 class TomlHeatSinkDesignSpace(BaseModel):
     """Toml checker for HeatSinkDesignSpace."""

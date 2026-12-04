@@ -155,6 +155,9 @@ class CapacitorSelection:
         # save Pareto front designs (reduced in case of active debugging)
         df_filtered.to_csv(f"{act_config.capacitor_optimization_dto.results_directory}/{CAPACITOR_RESULTS_FILTERED}")
 
+        if df_filtered.empty:
+            raise ValueError(f"No capacitor candidates remain after filtering for circuit {act_config.circuit_id}.")
+
         all_operation_point_ordering_codes_list = df_filtered["ordering code"].to_numpy()
         all_operation_point_volume_list = df_filtered["volume_total"].to_numpy()
         all_operation_point_area_list = df_filtered["area_total"].to_numpy()
@@ -245,8 +248,6 @@ class CapacitorSelection:
         :param debug: True to use debug mode which stops earlier
         :type debug: bool
         """
-        number_cpus = cpu_count()
-
         # Check if class is initialized and capacitor_in_circuit is valid
         if len(self._optimization_config_list) == 0:
             raise ValueError("Capacitor selection class is no initialized")
@@ -254,15 +255,20 @@ class CapacitorSelection:
             raise ValueError(f"Invalid parameter value 'capacitor_in_circuit'={capacitor_in_circuit}.\n"
                              f"Value has to be between 0 and {len(self._optimization_config_list)-1}.")
 
-        with Pool(processes=number_cpus) as pool:
-            parameters = []
-            for act_optimization_configuration in self._optimization_config_list[capacitor_in_circuit]:
-                parameters.append((
-                    capacitor_in_circuit,
-                    act_optimization_configuration,
-                    filter_data,
-                    act_optimization_configuration.factor_dc_losses_min_max_list,
-                    debug
-                ))
+        parameters = []
+        for act_optimization_configuration in self._optimization_config_list[capacitor_in_circuit]:
+            parameters.append((
+                capacitor_in_circuit,
+                act_optimization_configuration,
+                filter_data,
+                act_optimization_configuration.factor_dc_losses_min_max_list,
+                debug
+            ))
 
+        if not parameters:
+            logger.info("No capacitor optimization jobs for capacitor %s; skipping.", capacitor_in_circuit)
+            return
+
+        number_processes = min(cpu_count(), len(parameters))
+        with Pool(processes=number_processes) as pool:
             pool.starmap(func=CapacitorSelection._start_optimization, iterable=parameters)

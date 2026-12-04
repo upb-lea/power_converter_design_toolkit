@@ -649,7 +649,7 @@ class ManufactureDataGeneration:
                     "height_c_mm": params_height_c * FACTOR_M_TO_MM,
                     "height_d_mm": params_height_d * FACTOR_M_TO_MM,
                     "length_l_mm": params_length_l * FACTOR_M_TO_MM,
-                    "number_cooling_channels_n_mm": params_number_cooling_channels_n,
+                    "number_cooling_channels_n": params_number_cooling_channels_n,
                     "thickness_fin_t_mm": params_thickness_fin_t * FACTOR_M_TO_MM,
                     "width_b_mm": params_width_b * FACTOR_M_TO_MM
                 }
