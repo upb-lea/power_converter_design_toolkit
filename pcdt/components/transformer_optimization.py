@@ -7,7 +7,7 @@ import logging
 import os.path
 import pickle
 import threading
-from multiprocessing import Pool, cpu_count, current_process, get_context
+from multiprocessing import Pool, cpu_count, get_context
 import traceback
 import shutil
 
@@ -650,7 +650,9 @@ class TransformerOptimization:
         # Number of filtered operating points
         number_of_filtered_points = 0
 
-        process_number = current_process().name
+        # Use the OS PID so the worker workspace is unique even across pools
+        # created concurrently in the same parent process.
+        process_number = os.getpid()
 
         # Filter study. Use same filter as in the reluctance model
         df = fmt.optimization.StackedTransformerOptimization.ReluctanceModel.study_to_df(act_sto_config)
@@ -756,5 +758,4 @@ class TransformerOptimization:
                         f.write(f"Traceback: {traceback_text}\n\n\n")
                         f.write(f"Geometry: {df_geometry_re_simulation_number}\n\n\n")
                         f.write(f"Current 1 time/waveform: {current_1_waveform}\n")
-                        f.write(f"Current 2 time/waveform: {current_2_waveform}\n")
                         f.write(f"Current 2 time/waveform: {current_2_waveform}\n")
