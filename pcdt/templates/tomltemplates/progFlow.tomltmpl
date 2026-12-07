@@ -67,13 +67,16 @@
     calculation_mode = "new" # (new,skip)
     subdirectory = "06_pre_summary"
 
+[pre_data_generation]
+    calculation_mode_visualization = "new" # (new,skip_purge)
+    calculation_mode_manufacture = "new" # (new,continue,skip_purge)
+    subdirectory = "07_pre_data_generation"
+
 [summary]
-    calculation_mode = "skip" # (new,skip)
-    subdirectory = "07_summary"
+    calculation_mode = "new" # (new,skip)
+    subdirectory = "08_summary"
 
 [data_generation]
     calculation_mode_visualization = "new" # (new,skip_purge)
-    calculation_mode_manufacture = "skip_purge" # (new,continue,skip_purge)
-    subdirectory = "08_data_generation"
-
-
+    calculation_mode_manufacture = "new" # (new,continue,skip_purge)
+    subdirectory = "09_data_generation"

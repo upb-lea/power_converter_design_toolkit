@@ -28,12 +28,12 @@
     iso_window_top_core_top=1.3e-3
     iso_window_top_core_bot=1.3e-3
     iso_window_top_core_left=1.3e-3
-    iso_window_top_core_right=1.3e-3
+    iso_window_top_core_right=0.5e-3
     # insulation for bottom core window
     iso_window_bot_core_top=1.3e-3
     iso_window_bot_core_bot=1.3e-3
     iso_window_bot_core_left=1.3e-3
-    iso_window_bot_core_right=1.3e-3
+    iso_window_bot_core_right=0.5e-3
     # winding-to-winding insulation
     iso_primary_to_primary=0.2e-3
     iso_secondary_to_secondary=0.2e-3
@@ -48,9 +48,9 @@
     thermal_cooling = [1e-3,12.0]
 
 [settings]
-    fft_filter_value_factor=0.01
+    fft_filter_value_factor=0.05
     mesh_accuracy=0.8
 
 [filter_distance]
-    factor_dc_losses_min_max_list=[0.01, 100]
+    factor_dc_losses_min_max_list=[0.001, 100]
 

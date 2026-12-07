@@ -392,6 +392,11 @@ def test_initialize_heat_sink_optimization(test_type: TestCase, is_error: bool) 
                 calculation_mode="new",
                 subdirectory="pre_summary",
             ),
+            pre_data_generation=tc.DataGeneration(
+                calculation_mode_visualization="new",
+                calculation_mode_manufacture="new",
+                subdirectory="dummy"
+            ),
             summary=tc.Summary(
                 calculation_mode="new",
                 subdirectory="summary",

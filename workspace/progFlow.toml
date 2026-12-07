@@ -1,6 +1,6 @@
 # Path configuration
 [general]
-    project_directory = "2026-09-31_ref_example"
+    project_directory = "2026-12-03"
     topology = "dab"  # dab, sbc
 
 [breakpoints]
@@ -21,7 +21,7 @@
     heat_sink = 1000         # Number of trials which exceed a limit value?
 
 [circuit]
-    number_of_trials = 500
+    number_of_trials = 1000
     calculation_mode = "skip" # (new,continue,skip)
     subdirectory = "01_circuit"
 
@@ -31,12 +31,12 @@
     subdirectory = "02_capacitor"
 
 [inductor]
-    numbers_of_trials = [500]
+    numbers_of_trials = [1000]
     calculation_modes = ["skip"] # (new,continue,skip)
     subdirectory = "03_inductor"
 
 [transformer]
-    numbers_of_trials = [500]
+    numbers_of_trials = [1000]
     calculation_modes = ["skip"] # (new,continue,skip)
     subdirectory = "04_transformer"
 
@@ -49,13 +49,18 @@
     calculation_mode = "skip" # (new,skip)
     subdirectory = "06_pre_summary"
 
+[pre_data_generation]
+    calculation_mode_visualization = "new" # (new,skip_purge)
+    calculation_mode_manufacture = "new" # (new,continue,skip_purge)
+    subdirectory = "07_pre_data_generation"
+
 [summary]
-    calculation_mode = "skip" # (new,skip)
-    subdirectory = "07_summary"
+    calculation_mode = "new" # (new,skip)
+    subdirectory = "08_summary"
 
 [data_generation]
     calculation_mode_visualization = "new" # (new,skip_purge)
-    calculation_mode_manufacture = "skip_purge" # (new,continue,skip_purge)
-    subdirectory = "08_data_generation"
+    calculation_mode_manufacture = "new" # (new,continue,skip_purge)
+    subdirectory = "09_data_generation"
 
 

@@ -149,6 +149,7 @@ class FlowControl(BaseModel):
     transformer: Transformer
     heat_sink: HeatSink
     pre_summary: PreSummary
+    pre_data_generation: DataGeneration
     summary: Summary
     data_generation: DataGeneration
 
