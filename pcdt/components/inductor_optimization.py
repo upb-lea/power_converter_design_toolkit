@@ -6,7 +6,7 @@ import logging
 import copy
 import shutil
 import threading
-from multiprocessing import Pool, cpu_count
+from multiprocessing import Pool, cpu_count, get_context
 import traceback
 
 # 3rd party libraries
@@ -567,7 +567,9 @@ class InductorOptimization:
 
         parameter_set_list = self._generate_optimization_parameter(circuit_study_name, inductor_in_circuit, debug)
         number_processes = min(cpu_count(), len(parameter_set_list))
-        with Pool(processes=number_processes) as pool:
+        # Gmsh/GetDP are native libraries/processes and are not safe to inherit
+        # from a forked parent process. Start each FEM worker from a clean interpreter.
+        with get_context("spawn").Pool(processes=number_processes) as pool:
             # Perform parallel calculation
             pool.starmap(func=InductorOptimization._fem_simulation, iterable=parameter_set_list)
 
