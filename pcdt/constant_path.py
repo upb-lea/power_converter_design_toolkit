@@ -103,8 +103,9 @@ TRANSFORMER_FOLDER = "04_transformer"
 HEAT_SINK_FOLDER = "05_heat_sink"
 HEAT_SINK_DISC_FOLDER = "heat_sink_disc"
 PRE_SUMMARY_FOLDER = "06_pre_summary"
-SUMMARY_FOLDER = "07_summary"
-DATA_GENERATION_FOLDER = "08_data_generation"
+PRE_DATA_GENERATION_FOLDER = "07_pre_data_generation"
+SUMMARY_FOLDER = "08_summary"
+DATA_GENERATION_FOLDER = "09_data_generation"
 
 # result data frames filenames
 DF_SUMMARY_WITHOUT_HEAT_SINK_WITHOUT_OFFSET = "df_wo_hs_wo_offset.csv"

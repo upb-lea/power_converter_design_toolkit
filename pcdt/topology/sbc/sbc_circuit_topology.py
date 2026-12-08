@@ -1555,9 +1555,6 @@ class SbcCircuitOptimization(CircuitOptimizationBase[sbc_tc.TomlSbcGeneral, sbc_
         with open(circuit_id_filepath, 'rb') as pickle_file_data:
             combination_dto: s_dtos.SbcCircuitDTO = pickle.load(pickle_file_data)
 
-        if combination_dto.calc_dead_time is None:
-            raise TypeError("Incomplete DTO, as dead time is missing.")
-
         return np.array(combination_dto.input_config.mesh_weights)
 
     @staticmethod

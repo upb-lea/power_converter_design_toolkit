@@ -20,11 +20,11 @@ from pcdt.topology.circuit_optimization_base import CircuitOptimizationBase
 from pcdt.constant_path import (PCDT_ROOT, PROG_FLOW_CONF_TOML, CONFIG_FILE_FOLDER, MISC_CONF_TPL, PROG_FLOW_CONF_TPL,
                                 CAPACITOR_CONF_TPL, INDUCTOR_CONF_TPL, TRANSFORMER_CONF_TPL, HEAT_SINK_DISC_FOLDER,
                                 HEAT_SINK_CONF_TPL, SUMMARY_CONF_TPL, TEMPLATE_FOLDER, TOMPL_TEMPLATE_FOLDER_NAME,
-                                GENERAL_CONF_TOML, CIRCUIT_CONF_TOML, CAPACITOR_XCONF_TOML,
-                                INDUCTOR_XCONF_TOML, TRANSFORMER_XCONF_TOML, HEAT_SINK_CONF_TOML,
-                                SUMMARY_CONF_TOML, PLACE_HOLDER, FILEPATH_CONFIG_JSON, CIRCUIT_FOLDER,
-                                CAPACITOR_FOLDER, INDUCTOR_FOLDER, TRANSFORMER_FOLDER, HEAT_SINK_FOLDER,
-                                PRE_SUMMARY_FOLDER, SUMMARY_FOLDER, DATA_GENERATION_FOLDER, MISC_CONF_TOML)
+                                GENERAL_CONF_TOML, CIRCUIT_CONF_TOML, CAPACITOR_XCONF_TOML, INDUCTOR_XCONF_TOML,
+                                TRANSFORMER_XCONF_TOML, HEAT_SINK_CONF_TOML, SUMMARY_CONF_TOML, PLACE_HOLDER,
+                                FILEPATH_CONFIG_JSON, CIRCUIT_FOLDER, CAPACITOR_FOLDER, INDUCTOR_FOLDER, TRANSFORMER_FOLDER,
+                                HEAT_SINK_FOLDER, PRE_SUMMARY_FOLDER, PRE_DATA_GENERATION_FOLDER, SUMMARY_FOLDER,
+                                DATA_GENERATION_FOLDER, MISC_CONF_TOML)
 
 logger = logging.getLogger(__name__)
 
@@ -157,6 +157,7 @@ class GenerateDefaultConfig:
         folder_dict["heat_sink_path"] = os.path.join(project_directory, HEAT_SINK_FOLDER)
         folder_dict["heat_sink_disc_path"] = os.path.join(project_directory, HEAT_SINK_DISC_FOLDER)
         folder_dict["pre_summary_path"] = os.path.join(project_directory, PRE_SUMMARY_FOLDER)
+        folder_dict["pre_data_generation_path"] = os.path.join(project_directory, PRE_DATA_GENERATION_FOLDER)
         folder_dict["summary_path"] = os.path.join(project_directory, SUMMARY_FOLDER)
         folder_dict["data_generation_path"] = os.path.join(project_directory, DATA_GENERATION_FOLDER)
 
