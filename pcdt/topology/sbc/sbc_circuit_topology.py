@@ -39,7 +39,7 @@ import pcdt.generalplotsettings as gps
 from pcdt.components.component_dtos import (CapacitorRequirements, InductorRequirements, TransformerRequirements,
                                             ComponentRequirements, ComponentCooling)
 from pcdt.constant_path import (CIRCUIT_INDUCTOR_RELUCTANCE_LOSSES_FOLDER, CIRCUIT_TRANSFORMER_RELUCTANCE_LOSSES_FOLDER,
-                                CIRCUIT_INDUCTOR_FEM_LOSSES_FOLDER, CIRCUIT_TRANSFORMER_FEM_LOSSES_FOLDER,
+                                CIRCUIT_INDUCTOR_FEM_LOSSES_FOLDER, CIRCUIT_TRANSFORMER_FEM_LOSSES_FOLDER, FILTERED_RESULTS_PATH,
                                 CIRCUIT_CAPACITOR_LOSS_FOLDER, SUMMARY_COMBINATION_FOLDER, PCDT_ROOT, IS_NAME,
                                 TOMPL_TEMPLATE_FOLDER_NAME, SBC_TOPOLOGY_FOLDER, GENERAL_CONF_TPL, CIRCUIT_CONF_TPL)
 
@@ -771,6 +771,7 @@ class SbcCircuitOptimization(CircuitOptimizationBase[sbc_tc.TomlSbcGeneral, sbc_
                 mesh_v1=self._fixed_parameters.mesh_v1,
                 mesh_duty_cycle=self._fixed_parameters.mesh_duty_cycle,
                 mesh_i2=self._fixed_parameters.mesh_i2,
+                mesh_weights=self._fixed_parameters.mesh_weights,
                 sampling=self._sbc_config.sampling,
                 ls=required_L,
                 fs=1 / actual_ts,
@@ -787,6 +788,7 @@ class SbcCircuitOptimization(CircuitOptimizationBase[sbc_tc.TomlSbcGeneral, sbc_
                 mesh_v1=self._fixed_parameters.mesh_v1,
                 mesh_duty_cycle=self._fixed_parameters.mesh_duty_cycle,
                 mesh_i2=self._fixed_parameters.mesh_i2,
+                mesh_weights=self._fixed_parameters.mesh_weights,
                 sampling=self._sbc_config.sampling,
                 ls=required_L,
                 fs=1 / actual_ts,
@@ -808,6 +810,7 @@ class SbcCircuitOptimization(CircuitOptimizationBase[sbc_tc.TomlSbcGeneral, sbc_
                 mesh_v1=self._fixed_parameters.mesh_v1,
                 mesh_duty_cycle=self._fixed_parameters.mesh_duty_cycle,
                 mesh_i2=self._fixed_parameters.mesh_i2,
+                mesh_weights=self._fixed_parameters.mesh_weights,
                 sampling=self._sbc_config.sampling,
                 ls=required_L,
                 fs=1 / actual_ts,
@@ -834,6 +837,7 @@ class SbcCircuitOptimization(CircuitOptimizationBase[sbc_tc.TomlSbcGeneral, sbc_
                     mesh_v1=self._fixed_parameters.mesh_v1,
                     mesh_duty_cycle=self._fixed_parameters.mesh_duty_cycle,
                     mesh_i2=self._fixed_parameters.mesh_i2,
+                    mesh_weights=self._fixed_parameters.mesh_weights,
                     sampling=self._sbc_config.sampling,
                     ls=required_L,
                     fs=1/actual_ts,
@@ -1004,6 +1008,7 @@ class SbcCircuitOptimization(CircuitOptimizationBase[sbc_tc.TomlSbcGeneral, sbc_
             mesh_v1=fix_parameters.mesh_v1,
             mesh_duty_cycle=fix_parameters.mesh_duty_cycle,
             mesh_i2=fix_parameters.mesh_i2,
+            mesh_weights=fix_parameters.mesh_weights,
             sampling=sbc_config.sampling,
             ls=trials_dict["l_s_suggest"],
             fs=trials_dict["f_s_suggest"],
@@ -1047,6 +1052,7 @@ class SbcCircuitOptimization(CircuitOptimizationBase[sbc_tc.TomlSbcGeneral, sbc_
                 mesh_v1=self._fixed_parameters.mesh_v1,
                 mesh_duty_cycle=self._fixed_parameters.mesh_duty_cycle,
                 mesh_i2=self._fixed_parameters.mesh_i2,
+                mesh_weights=self._fixed_parameters.mesh_weights,
                 sampling=self._sbc_config.sampling,
                 ls=float(cast(SupportsFloat, df.at[index, "params_l_s_suggest"])),
                 fs=float(cast(SupportsFloat, df.at[index, "params_f_s_suggest"])),
@@ -1523,21 +1529,35 @@ class SbcCircuitOptimization(CircuitOptimizationBase[sbc_tc.TomlSbcGeneral, sbc_
 
         return circuit_plot_data
 
-    def get_output_power(self):
-        """Get the sampling data output power.
+    def get_output_power(self) -> np.ndarray:
+        """Get operating point output power."""
+        dto_directory = os.path.join(self.circuit_study_data.optimization_directory, FILTERED_RESULTS_PATH)
+        pkl_file_list = [f for f in os.listdir(dto_directory) if os.path.isfile(os.path.join(dto_directory, f))]
 
-        :return: Transformer requirements
-        :rtype: TransformerRequirements
-        """
-        pass
+        circuit_id_filepath = os.path.join(dto_directory, pkl_file_list[0])
 
-    def get_weights(self):
-        """Get the sampling data weights.
+        with open(circuit_id_filepath, 'rb') as pickle_file_data:
+            combination_dto: s_dtos.SbcCircuitDTO = pickle.load(pickle_file_data)
 
-        :return: Transformer requirements
-        :rtype: TransformerRequirements
-        """
-        pass
+        # Calculate the output power
+        mesh_p = combination_dto.input_config.mesh_v1 * combination_dto.input_config.mesh_duty_cycle * combination_dto.input_config.mesh_i2
+
+        return np.array(combination_dto.input_config.mesh_i2)
+
+    def get_weights(self) -> np.ndarray:
+        """Get operating point weights."""
+        dto_directory = os.path.join(self.circuit_study_data.optimization_directory, FILTERED_RESULTS_PATH)
+        pkl_file_list = [f for f in os.listdir(dto_directory) if os.path.isfile(os.path.join(dto_directory, f))]
+
+        circuit_id_filepath = os.path.join(dto_directory, pkl_file_list[0])
+
+        with open(circuit_id_filepath, 'rb') as pickle_file_data:
+            combination_dto: s_dtos.SbcCircuitDTO = pickle.load(pickle_file_data)
+
+        if combination_dto.calc_dead_time is None:
+            raise TypeError("Incomplete DTO, as dead time is missing.")
+
+        return np.array(combination_dto.input_config.mesh_weights)
 
     @staticmethod
     def get_number_of_required_capacitors() -> int:

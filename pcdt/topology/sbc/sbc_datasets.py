@@ -30,7 +30,7 @@ class HandleSbcDto:
 
     @staticmethod
     def init_config(name: str, mesh_v1: np.ndarray, mesh_duty_cycle: np.ndarray, mesh_i2: np.ndarray,
-                    sampling: CircuitSampling, ls: float, fs: float,
+                    mesh_weights: np.ndarray, sampling: CircuitSampling, ls: float, fs: float,
                     transistor_dto_1: s_dtos.TransistorDTO, transistor_dto_2: s_dtos.TransistorDTO) -> s_dtos.SbcCircuitDTO:
         """
         Initialize the SBC structure.
@@ -43,6 +43,8 @@ class HandleSbcDto:
         :type  mesh_duty_cycle: np.ndarray
         :param mesh_i2: mesh or hypercube sampling for current
         :type  mesh_i2: np.ndarray
+        :param mesh_weights: weighted operating points
+        :type  mesh_weights: np.ndarray
         :param sampling: Sampling parameters
         :type  sampling: d_dtos.Sampling
         :param ls: series inductance
@@ -58,6 +60,7 @@ class HandleSbcDto:
         input_configuration = s_dtos.CircuitConfig(mesh_v1=mesh_v1,
                                                    mesh_duty_cycle=mesh_duty_cycle,
                                                    mesh_i2=mesh_i2,
+                                                   mesh_weights=mesh_weights,
                                                    sampling=sampling,
                                                    Ls=np.array(ls),
                                                    fs=np.array(fs),
@@ -696,12 +699,25 @@ class HandleTransistorDto:
         circuit_heat_sink_max_1_array = (circuit_dto.input_config.transistor_dto_1.t_j_max_op - circuit_r_th_1_jhs * hs_transistor_cond_loss_matrix)
         circuit_heat_sink_max_2_array = (circuit_dto.input_config.transistor_dto_2.t_j_max_op - circuit_r_th_2_jhs * ls_transistor_cond_loss_matrix)
 
-        circuit_dto.circuit_thermal = [c_dtos.CircuitThermal(
-            t_j_max=[circuit_dto.input_config.transistor_dto_1.t_j_max_op, circuit_dto.input_config.transistor_dto_2.t_j_max_op],
-            r_th_jhs=[circuit_r_th_1_jhs, circuit_r_th_2_jhs],
-            area=[4 * copper_coin_area_1, 4 * copper_coin_area_2],
-            loss_array=[hs_transistor_cond_loss_matrix, ls_transistor_cond_loss_matrix],
-            temperature_heat_sink_max_array=[circuit_heat_sink_max_1_array, circuit_heat_sink_max_2_array]
-        )]
+        # 1 * high side transistor
+        circuit_thermal_0 = c_dtos.CircuitThermal(
+            t_j_max=circuit_dto.input_config.transistor_dto_1.t_j_max_op,
+            r_th_jhs=circuit_r_th_1_jhs,
+            area=copper_coin_area_1,
+            loss_array=hs_transistor_cond_loss_matrix,
+            temperature_heat_sink_max_array=circuit_heat_sink_max_1_array
+        )
+
+        # 3 * low side transistor
+        circuit_thermal_1 = c_dtos.CircuitThermal(
+            t_j_max=circuit_dto.input_config.transistor_dto_2.t_j_max_op,
+            r_th_jhs=circuit_r_th_2_jhs,
+            area=3 * copper_coin_area_2,
+            loss_array=ls_transistor_cond_loss_matrix,
+            temperature_heat_sink_max_array=circuit_heat_sink_max_2_array
+        )
+
+        # Put thermal data to list
+        circuit_dto.circuit_thermal = [circuit_thermal_0, circuit_thermal_1]
 
         return circuit_dto
