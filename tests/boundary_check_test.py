@@ -685,3 +685,43 @@ def test_check_dictionary(test_index: int, test_keyword: str, report_index: int,
 
     assert report == error_message_list[report_index]
     assert result == is_passed
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf")])
+def test_check_float_value_rejects_non_finite_values(value: float) -> None:
+    """Non-finite values must not pass numeric range validation.
+
+    :param value: Non-finite value to validate.
+    :type value: float
+    """
+    result, report = test_module.BoundaryCheck.check_float_value(
+        0.0,
+        10.0,
+        value,
+        "test_value",
+        test_module.CheckCondition.check_inclusive,
+        test_module.CheckCondition.check_inclusive,
+    )
+
+    assert not result
+    assert "must be finite" in report
+
+
+@pytest.mark.parametrize("values", [[float("nan"), 5.0], [0.0, float("inf")]])
+def test_check_float_min_max_rejects_non_finite_values(values: list[float]) -> None:
+    """Non-finite min/max entries must fail validation.
+
+    :param values: Range entries containing a non-finite value.
+    :type values: list[float]
+    """
+    result, report = test_module.BoundaryCheck.check_float_min_max_values(
+        0.0,
+        10.0,
+        values,
+        "test_range",
+        test_module.CheckCondition.check_inclusive,
+        test_module.CheckCondition.check_inclusive,
+    )
+
+    assert not result
+    assert "must be finite" in report

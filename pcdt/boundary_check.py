@@ -4,6 +4,7 @@ import enum
 import logging
 
 # 3rd party libraries
+import numpy as np
 
 # own libraries
 
@@ -141,8 +142,15 @@ class BoundaryCheck:
         is_check_passed: bool = True
         inconsistency_report: str = ""
 
+        # Reject NaN and infinite values: comparisons with NaN otherwise pass silently.
+        if not all(np.isfinite(value) for value in (minimum, maximum, parameter_value)):
+            inconsistency_report = (
+                f"    Parameter {parameter_name} and its boundaries must be finite; "
+                f"got minimum={minimum}, value={parameter_value}, maximum={maximum}!\n"
+            )
+            is_check_passed = False
         # Check the consistency of the input parameter itself
-        if minimum > maximum:
+        elif minimum > maximum:
             inconsistency_report = f"    Minimum boundary value {minimum} is greater than maximum value {maximum}!\n"
             is_check_passed = False
         else:
@@ -196,13 +204,23 @@ class BoundaryCheck:
         is_check_passed: bool = True
         inconsistency_report: str = ""
 
-        # Check the consistency of the input parameter itself
-        if minimum >= maximum:
+        # Reject NaN and infinite values before range comparisons.
+        if not all(np.isfinite(value) for value in (minimum, maximum)):
+            inconsistency_report = (
+                f"    Boundary values must be finite; got minimum={minimum}, maximum={maximum}!\n"
+            )
+            is_check_passed = False
+        elif minimum >= maximum:
             inconsistency_report = f"    Minimum boundary value {minimum} is greater equal maximum value {maximum}!\n"
             is_check_passed = False
         # Check length of list
         elif len(min_max_value) != 2:
             inconsistency_report = inconsistency_report + f"    Length of minimum maximum list {parameter_name} is not 2!\n"
+            is_check_passed = False
+        elif not all(np.isfinite(value) for value in min_max_value):
+            inconsistency_report = (
+                f"    Values in list {parameter_name} must be finite; got {min_max_value}!\n"
+            )
             is_check_passed = False
         else:
             # Perform consistency check
