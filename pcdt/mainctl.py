@@ -1513,7 +1513,7 @@ class MainCtl:
 
         if not is_summary_loaded:
             GDefConf.generate_default_summary_toml(summary_toml_file_path)
-            raise ValueError(f"General toml configuration file: {summary_toml_file_path} is corrupt.\n"
+            raise ValueError(f"Summary toml configuration file: {summary_toml_file_path} is corrupt.\n"
                              f"A default file is generated and needs to be updated and the old file was being backed up!!")
 
         # Verify toml data and transfer to class
@@ -1579,6 +1579,11 @@ class MainCtl:
                                   calculation_mode=MainCtl._get_calculation_mode(toml_prog_flow.summary.calculation_mode))
 
         # Study data for data generation section
+        _pre_data_generation_manufacture = StudyData(
+            study_name="pre_data_generation_manufacture",
+            optimization_directory=os.path.join(project_directory, toml_prog_flow.pre_data_generation.subdirectory,
+                                                circuit_configuration_file.replace(".toml", ""), DATA_GENERATION_MANUFACTURE),
+            calculation_mode=MainCtl._get_calculation_mode(toml_prog_flow.pre_data_generation.calculation_mode_manufacture))
 
         _data_generation_manufacture = StudyData(study_name="data_generation_manufacture",
                                                  optimization_directory=os.path.join(project_directory, toml_prog_flow.data_generation.subdirectory,
@@ -1686,7 +1691,7 @@ class MainCtl:
 
             if not is_capacitor_loaded:
                 GDefConf.generate_default_capacitor_toml(file_path, index, self._circuit_optimization.get_topology_type())
-                raise ValueError(f"General toml configuration file: {file_path} is corrupt.\n"
+                raise ValueError(f"Capacitor toml configuration file: {file_path} is corrupt.\n"
                                  f"for the required capacitor {index}\n"
                                  f"A default file is generated and needs to be updated and the corrupt file was being backed up!")
 
@@ -1746,7 +1751,7 @@ class MainCtl:
 
             if not is_inductor_loaded:
                 GDefConf.generate_default_inductor_toml(file_path, index, self._circuit_optimization.get_topology_type())
-                raise ValueError(f"General toml configuration file: {file_path} is corrupt.\n"
+                raise ValueError(f"Inductor toml configuration file: {file_path} is corrupt.\n"
                                  f"for the required inductor {index}\n"
                                  f"A default file is generated and needs to be updated and the corrupt file was being backed up!")
 
@@ -1830,7 +1835,7 @@ class MainCtl:
 
             if not is_transformer_loaded:
                 GDefConf.generate_default_transformer_toml(file_path, index, self._circuit_optimization.get_topology_type())
-                raise ValueError(f"General toml configuration file: {file_path} is corrupt.\n"
+                raise ValueError(f"Transformer toml configuration file: {file_path} is corrupt.\n"
                                  f"for the required transformer {index}\n"
                                  f"A default file is generated and needs to be updated and the corrupt file was being backed up!")
 
@@ -1921,6 +1926,14 @@ class MainCtl:
             raise ValueError("Heat sink optimization parameter in file "
                              f"{HEAT_SINK_CONF_TOML} are inconsistent!\n", issue_report)
 
+        self._circuit_optimization.set_copper_coin_thermal_settings(pcdt.CopperCoinThermalSettings(
+            factor_pcb_area_copper_coin=toml_heat_sink.settings.factor_pcb_area_copper_coin,
+            factor_bottom_area_copper_coin=toml_heat_sink.settings.factor_bottom_area_copper_coin,
+            thermal_conductivity_copper=toml_heat_sink.settings.thermal_conductivity_copper,
+            height_pcb=toml_heat_sink.settings.height_pcb,
+            height_pcb_heat_sink=toml_heat_sink.settings.height_pcb_heat_sink,
+        ))
+
         # Check, if heat sink optimization is to skip
         if self._heat_sink_study_data.calculation_mode == CalcModeEnum.skip_mode:
             # Check if the optimization is skippable
@@ -1998,12 +2011,23 @@ class MainCtl:
             # self.delete_study_content(True, _summary_data.optimization_directory, _summary_data.study_name)
             pass
 
+        # --------------------------------
+        # Pre-Data generation flow control
+        # --------------------------------
+
+        # Comparison value to solve python code style checker issue
+        act_calculation_mode: CalcModeEnum = _pre_data_generation_manufacture.calculation_mode
+        # Check, if manufacture data generation is new or if it is to skip (Keep data integrity by delete old data)
+        if act_calculation_mode == CalcModeEnum.new_mode or act_calculation_mode == CalcModeEnum.skip_purge_mode:
+            # Delete old data
+            self.delete_study_content(True, _pre_data_generation_manufacture.optimization_directory, _pre_data_generation_manufacture.study_name)
+
         # -----------------------------
         # Data generation flow control
         # -----------------------------
 
         # Comparison value to solve python code style checker issue
-        act_calculation_mode: CalcModeEnum = _data_generation_manufacture.calculation_mode
+        act_calculation_mode = _data_generation_manufacture.calculation_mode
         # Check, if manufacture data generation is new or if it is to skip (Keep data integrity by delete old data)
         if act_calculation_mode == CalcModeEnum.new_mode or act_calculation_mode == CalcModeEnum.skip_purge_mode:
             # Delete old data
@@ -2342,6 +2366,26 @@ class MainCtl:
 
         # Check breakpoint
         self.check_breakpoint(toml_prog_flow.breakpoints.pre_summary, "Pre-summary is calculated")
+
+        # ---------------------------
+        # Pre-summary data generation
+        # ---------------------------
+        # Check, if manufacture data generation is to perform
+        if not _pre_data_generation_manufacture.calculation_mode == CalcModeEnum.skip_purge_mode:
+            logger.info("Start manufacture data generation from pre-summary")
+
+            ManufactureDataGeneration.generate_manufacturing_data(debug=toml_debug,
+                                                                  circuit_configuration=self._circuit_optimization,
+                                                                  heat_sink_configuration=self._heat_sink_study_data,
+                                                                  inductor_configuration_list=self._inductor_study_configuration_list,
+                                                                  transformer_configuration_list=self._transformer_study_configuration_list,
+                                                                  capacitor_configuration_list=self._capacitor_selection_configuration_list,
+                                                                  summary_data=_pre_summary_data,
+                                                                  data_generation_data=_pre_data_generation_manufacture)
+
+        # ----------------------------------
+        # Pre-summary zip archive generation
+        # ----------------------------------
         self.generate_zip_archive(toml_prog_flow)
 
         # --------------------------

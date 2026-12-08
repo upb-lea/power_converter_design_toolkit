@@ -149,6 +149,7 @@ class FlowControl(BaseModel):
     transformer: Transformer
     heat_sink: HeatSink
     pre_summary: PreSummary
+    pre_data_generation: DataGeneration
     summary: Summary
     data_generation: DataGeneration
 
@@ -323,6 +324,8 @@ class TomlHeatSinkSettings(BaseModel):
     factor_pcb_area_copper_coin: float
     factor_bottom_area_copper_coin: float
     thermal_conductivity_copper: float
+    height_pcb: float
+    height_pcb_heat_sink: float
 
 class TomlHeatSinkDesignSpace(BaseModel):
     """Toml checker for HeatSinkDesignSpace."""

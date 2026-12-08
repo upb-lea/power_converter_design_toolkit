@@ -22,19 +22,19 @@
 
 [insulations]
     primary_to_primary=0.2e-3
-    core_bot=1e-3
-    core_top=1e-3
-    core_right=1e-3
-    core_left=1e-3
+    core_bot=1.3e-3
+    core_top=1.3e-3
+    core_right=0.5e-3
+    core_left=1.3e-3
 
 [thermal_data]
     # [tim_thickness, tim_conductivity]
     thermal_cooling = [1e-3,12.0]
 
 [settings]
-    fft_filter_value_factor=0.01
+    fft_filter_value_factor=0.05
     mesh_accuracy=0.8
 
 [filter_distance]
-    factor_dc_losses_min_max_list = [0.01, 100]
+    factor_dc_losses_min_max_list = [0.001, 100]
 

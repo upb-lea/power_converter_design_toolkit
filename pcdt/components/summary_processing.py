@@ -716,7 +716,8 @@ class SummaryProcessing:
         :return: pandas data frame including heat sink volume
         :rtype: pd.DataFrame
         """
-        # Variable declaration
+        if act_df_for_hs.empty:
+            raise ValueError("Cannot select a heat sink: no circuit designs were provided.")
 
         # Continue the progress time measurement
         with self._s_lock_stat:
@@ -744,7 +745,7 @@ class SummaryProcessing:
             lambda r_th_max: df_hs.loc[df_hs["values_1"] < r_th_max]["values_0"].nsmallest(n=1).index[0] \
             if np.any(df_hs.loc[df_hs["values_1"] < r_th_max]["values_0"].nsmallest(n=1).values) else None)
 
-        # save full summary
+        # Save all rows, including infeasible ones, for diagnostics.
         act_df_for_hs.to_csv(f"{self._summary_study_data.optimization_directory}/{DF_SUMMARY_WITH_HEAT_SINK_WITHOUT_OFFSET}")
 
         # Update statistical data for summary processing finalized

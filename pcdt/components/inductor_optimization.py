@@ -6,7 +6,7 @@ import logging
 import copy
 import shutil
 import threading
-from multiprocessing import Pool, cpu_count, current_process
+from multiprocessing import Pool, cpu_count, get_context
 import traceback
 
 # 3rd party libraries
@@ -402,7 +402,11 @@ class InductorOptimization:
 
         inductor_id_list_pareto = df_inductor_pareto["number"].to_numpy()
 
-        logger.info(f"Reluctance model: Full-operating point simulation list with {len(inductor_id_list_pareto)} designs: {inductor_id_list_pareto}")
+        # Overtake the filtered operation points
+        quantity_of_inductor_id_pareto = len(inductor_id_list_pareto)
+
+        logger.info(f"Reluctance model: Circuit {circuit_id}: Full-operating point simulation list with "
+                    f"{quantity_of_inductor_id_pareto} designs: {inductor_id_list_pareto}")
 
         # in case of already existing pkl or failed files which do not match with the pareto front, delete these files (in case of 'continue' an optimization)
         allowed_names = set(df_inductor_pareto.index.astype(str))
@@ -536,11 +540,10 @@ class InductorOptimization:
             raise ValueError(f"Inductor reluctance handler: Invalid parameter value 'inductor_in_circuit'={inductor_in_circuit}.\n"
                              f"Value has to be between 0 and {len(self._optimization_config_list)-1}.")
 
-        number_cpus = cpu_count()
-
         parameter_set_list = self._generate_optimization_parameter(circuit_study_name, inductor_in_circuit, debug)
 
-        with Pool(processes=number_cpus) as pool:
+        number_processes = min(cpu_count(), len(parameter_set_list))
+        with Pool(processes=number_processes) as pool:
             # Perform parallel calculation
             pool.starmap(func=InductorOptimization._optimize_reluctance_model, iterable=parameter_set_list)
 
@@ -562,11 +565,11 @@ class InductorOptimization:
             raise ValueError(f"Inductor simulation handler:: Invalid parameter value 'inductor_in_circuit'={inductor_in_circuit}.\n"
                              f"Value has to be between 0 and {len(self._optimization_config_list)-1}.")
 
-        number_cpus = cpu_count()
-
         parameter_set_list = self._generate_optimization_parameter(circuit_study_name, inductor_in_circuit, debug)
-
-        with Pool(processes=number_cpus) as pool:
+        number_processes = min(cpu_count(), len(parameter_set_list))
+        # Gmsh/GetDP are native libraries/processes and are not safe to inherit
+        # from a forked parent process. Start each FEM worker from a clean interpreter.
+        with get_context("spawn").Pool(processes=number_processes) as pool:
             # Perform parallel calculation
             pool.starmap(func=InductorOptimization._fem_simulation, iterable=parameter_set_list)
 
@@ -595,7 +598,9 @@ class InductorOptimization:
         :param debug: Debug DTO
         :type debug: pcdt.Debug
         """
-        process_number = current_process().name
+        # Use the OS PID so the worker workspace is unique even across pools
+        # created concurrently in the same parent process.
+        process_number = os.getpid()
 
         df_inductor = fmt.optimization.InductorOptimization.ReluctanceModel.study_to_df(act_io_config)
 
@@ -613,7 +618,8 @@ class InductorOptimization:
 
         inductor_id_list_pareto = df_inductor_pareto["number"].to_numpy()
 
-        logger.info(f"FEM simulation: Full-operating point simulation list with {len(inductor_id_list_pareto)} designs: {inductor_id_list_pareto}")
+        logger.info(f"FEM simulation: Circuit {circuit_id}: Full-operating point simulation list with "
+                    f"{len(inductor_id_list_pareto)} designs: {inductor_id_list_pareto}")
 
         new_circuit_dto_directory = os.path.join(act_io_config.inductor_optimization_directory, CIRCUIT_INDUCTOR_FEM_LOSSES_FOLDER)
         if not os.path.exists(new_circuit_dto_directory):
@@ -653,7 +659,8 @@ class InductorOptimization:
 
                         fem_output, p_total, area_to_heat_sink = fmt.InductorOptimization.FemSimulation.full_simulation(
                             df_geometry_re_simulation_number, current_waveform=current_waveform,
-                            inductor_config_filepath=config_filepath, process_number=process_number)
+                            inductor_config_filepath=config_filepath, process_number=process_number,
+                            simulation_name=f"circuit {circuit_id}, inductor {inductor_id}")
                         combined_loss_array[vec_vvp] = p_total
                         winding_loss_array[vec_vvp] = fem_output.p_loss_winding
                         core_loss_array[vec_vvp] = fem_output.p_core_magnet
@@ -686,4 +693,6 @@ class InductorOptimization:
                 traceback_text = traceback.format_exc()
                 with open(failed_file, "a") as f:
                     f.write(f"Error message: {e}\n\n\n\n\n\n")
-                    f.write(f"Traceback: {traceback_text}")
+                    f.write(f"Traceback: {traceback_text}\n\n\n")
+                    f.write(f"Geometry: {df_geometry_re_simulation_number}\n\n\n")
+                    f.write(f"Current 1 time/waveform: {current_waveform}\n")
