@@ -35,6 +35,9 @@ class TransistorDTO:
     turn_off_voltage: np.float64
     turn_on_fit_factors: tdb.SwitchingLossFitFactors | None
     turn_off_fit_factors: tdb.SwitchingLossFitFactors | None
+    q_g: np.float64
+    v_g_on: np.float64
+    v_g_off: np.float64
 
 @dataclasses.dataclass
 class FixedParameters:
@@ -216,6 +219,11 @@ class CalcLosses:
     p_m1_switching: np.ndarray
     p_m2_switching: np.ndarray
     p_dab_switching: np.ndarray
+
+    # gate charge losses
+    p_m1_gate: np.ndarray
+    p_m2_gate: np.ndarray
+    p_dab_gate: np.ndarray
 
     # total loss
     p_dab: np.ndarray
