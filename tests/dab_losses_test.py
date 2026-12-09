@@ -43,6 +43,9 @@ def test_turn_off_loss_interpolates_and_extrapolates_energy(current: float, expe
         turn_off_energy_vec=np.array([0.0, 10.0, 25.0]),
         turn_off_temperature=np.float64(25.0),
         turn_off_voltage=np.float64(100.0),
+        q_g=np.float64(20e-9),
+        v_g_on=np.float64(15),
+        v_g_off=np.float64(-4),
     )
 
     power = transistor_turn_off_loss(
