@@ -1543,7 +1543,7 @@ class SbcCircuitOptimization(CircuitOptimizationBase[sbc_tc.TomlSbcGeneral, sbc_
         # Calculate the output power
         mesh_p = combination_dto.input_config.mesh_v1 * combination_dto.input_config.mesh_duty_cycle * combination_dto.input_config.mesh_i2
 
-        return np.array(combination_dto.input_config.mesh_i2)
+        return np.array(mesh_p)
 
     def get_weights(self) -> np.ndarray:
         """Get operating point weights."""

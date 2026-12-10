@@ -715,7 +715,7 @@ class HandleTransistorDto:
         # 3 * low side transistor
         circuit_thermal_1 = c_dtos.CircuitThermal(
             t_j_max=circuit_dto.input_config.transistor_dto_2.t_j_max_op,
-            r_th_jhs=circuit_r_th_2_jhs,
+            r_th_jhs=circuit_r_th_2_jhs / 3,
             area=3 * copper_coin_area_2,
             loss_array=ls_transistor_cond_loss_matrix,
             temperature_heat_sink_max_array=circuit_heat_sink_max_2_array

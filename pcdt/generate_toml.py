@@ -22,9 +22,9 @@ from pcdt.constant_path import (PCDT_ROOT, PROG_FLOW_CONF_TOML, CONFIG_FILE_FOLD
                                 HEAT_SINK_CONF_TPL, SUMMARY_CONF_TPL, TEMPLATE_FOLDER, TOMPL_TEMPLATE_FOLDER_NAME,
                                 GENERAL_CONF_TOML, CIRCUIT_CONF_TOML, CAPACITOR_XCONF_TOML, INDUCTOR_XCONF_TOML,
                                 TRANSFORMER_XCONF_TOML, HEAT_SINK_CONF_TOML, SUMMARY_CONF_TOML, PLACE_HOLDER,
-                                FILEPATH_CONFIG_JSON, CIRCUIT_FOLDER, CAPACITOR_FOLDER, INDUCTOR_FOLDER, TRANSFORMER_FOLDER,
-                                HEAT_SINK_FOLDER, PRE_SUMMARY_FOLDER, PRE_DATA_GENERATION_FOLDER, SUMMARY_FOLDER,
-                                DATA_GENERATION_FOLDER, MISC_CONF_TOML)
+                                FILEPATH_CONFIG_JSON, DEFAULT_CIRCUIT_FOLDER, DEFAULT_CAPACITOR_FOLDER, DEFAULT_INDUCTOR_FOLDER, DEFAULT_TRANSFORMER_FOLDER,
+                                DEFAULT_HEAT_SINK_FOLDER, DEFAULT_PRE_SUMMARY_FOLDER, DEFAULT_PRE_DATA_GENERATION_FOLDER, DEFAULT_SUMMARY_FOLDER,
+                                DEFAULT_DATA_GENERATION_FOLDER, MISC_CONF_TOML)
 
 logger = logging.getLogger(__name__)
 
@@ -52,10 +52,10 @@ class GenerateDefaultConfig:
         topology_selection = GenerateDefaultConfig._select_default_topology()
 
         conf_dict["default_project_name"] = str(topology_selection.value) + default_project_name
-        # Add section general
+        # Add sections
         section_dict["project_directory"] = str(topology_selection.value) + default_project_name
         if topology_selection is TopologyEnum.dab:
-            # Continue add section general
+            # Add section general
             section_dict["topology"] = "dab"
             conf_dict["general"] = section_dict
             section_dict = {}
@@ -90,7 +90,7 @@ class GenerateDefaultConfig:
             # Allocate and initialize topology configuration for dual active bridge
             topology = dab.DabCircuitOptimization()
         elif topology_selection is TopologyEnum.sbc:
-            # Continue add section general
+            # Add section general
             section_dict["topology"] = "sbc"
             conf_dict["general"] = section_dict
             section_dict = {}
@@ -150,16 +150,16 @@ class GenerateDefaultConfig:
         GenerateDefaultConfig.generate_component_toml_files(topology, config_path)
 
         # Set up the dictionary
-        folder_dict["circuit_path"] = os.path.join(project_directory, CIRCUIT_FOLDER)
-        folder_dict["capacitor_path"] = os.path.join(project_directory, CAPACITOR_FOLDER)
-        folder_dict["inductor_path"] = os.path.join(project_directory, INDUCTOR_FOLDER)
-        folder_dict["transformer_path"] = os.path.join(project_directory, TRANSFORMER_FOLDER)
-        folder_dict["heat_sink_path"] = os.path.join(project_directory, HEAT_SINK_FOLDER)
+        folder_dict["circuit_path"] = os.path.join(project_directory, DEFAULT_CIRCUIT_FOLDER)
+        folder_dict["capacitor_path"] = os.path.join(project_directory, DEFAULT_CAPACITOR_FOLDER)
+        folder_dict["inductor_path"] = os.path.join(project_directory, DEFAULT_INDUCTOR_FOLDER)
+        folder_dict["transformer_path"] = os.path.join(project_directory, DEFAULT_TRANSFORMER_FOLDER)
+        folder_dict["heat_sink_path"] = os.path.join(project_directory, DEFAULT_HEAT_SINK_FOLDER)
         folder_dict["heat_sink_disc_path"] = os.path.join(project_directory, HEAT_SINK_DISC_FOLDER)
-        folder_dict["pre_summary_path"] = os.path.join(project_directory, PRE_SUMMARY_FOLDER)
-        folder_dict["pre_data_generation_path"] = os.path.join(project_directory, PRE_DATA_GENERATION_FOLDER)
-        folder_dict["summary_path"] = os.path.join(project_directory, SUMMARY_FOLDER)
-        folder_dict["data_generation_path"] = os.path.join(project_directory, DATA_GENERATION_FOLDER)
+        folder_dict["pre_summary_path"] = os.path.join(project_directory, DEFAULT_PRE_SUMMARY_FOLDER)
+        folder_dict["pre_data_generation_path"] = os.path.join(project_directory, DEFAULT_PRE_DATA_GENERATION_FOLDER)
+        folder_dict["summary_path"] = os.path.join(project_directory, DEFAULT_SUMMARY_FOLDER)
+        folder_dict["data_generation_path"] = os.path.join(project_directory, DEFAULT_DATA_GENERATION_FOLDER)
 
         # Generate project folder structure
         GenerateDefaultConfig._set_up_folder_structure(folder_dict)
