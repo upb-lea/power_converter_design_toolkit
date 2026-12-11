@@ -103,7 +103,7 @@ def initialize_path(act_workspace_name: str):
     {%- endfor %}
 
     HEAT_SINK_CSV = "{{ path_info.heat_sink_csv }}"
-    VISUALIZATION_BASE_PATH = "{{ path_info.path_infovisualization_base_path }}"
+    VISUALIZATION_BASE_PATH = "{{ path_info.visualization_base_path }}"
 
     # Register FastAPI
     # app.add_api_route(path="/", methods=["GET"], endpoint=startpage, response_class=HTMLResponse)

@@ -1991,6 +1991,24 @@ class MainCtl:
             # Delete old pre summary
             self.delete_study_content(True, _pre_summary_data.optimization_directory, _pre_summary_data.study_name)
 
+        # --------------------------------
+        # Pre-Data generation flow control
+        # --------------------------------
+
+        # Comparison value to solve python code style checker issue
+        act_calculation_mode: CalcModeEnum = _pre_data_generation_manufacture.calculation_mode
+        # Pre set skippable flag to False
+        is_skippable = False
+        # Check, if generated manufacture data shall be skipped and are data are still valid based on skippable pre-summary
+        if act_calculation_mode == CalcModeEnum.skip_purge_mode or act_calculation_mode == CalcModeEnum.continue_mode:
+            if _pre_summary_data.calculation_mode == CalcModeEnum.skip_mode:
+                is_skippable = True
+
+        # Keep data integrity by delete old data, if new results are generated.
+        if act_calculation_mode == CalcModeEnum.new_mode or not is_skippable:
+            # Delete old data
+            self.delete_study_content(True, _pre_data_generation_manufacture.optimization_directory, _pre_data_generation_manufacture.study_name)
+
         # -----------------------------
         # Summary flow control
         # -----------------------------
@@ -2011,25 +2029,21 @@ class MainCtl:
             # self.delete_study_content(True, _summary_data.optimization_directory, _summary_data.study_name)
             pass
 
-        # --------------------------------
-        # Pre-Data generation flow control
-        # --------------------------------
-
-        # Comparison value to solve python code style checker issue
-        act_calculation_mode: CalcModeEnum = _pre_data_generation_manufacture.calculation_mode
-        # Check, if manufacture data generation is new or if it is to skip (Keep data integrity by delete old data)
-        if act_calculation_mode == CalcModeEnum.new_mode or act_calculation_mode == CalcModeEnum.skip_purge_mode:
-            # Delete old data
-            self.delete_study_content(True, _pre_data_generation_manufacture.optimization_directory, _pre_data_generation_manufacture.study_name)
-
         # -----------------------------
         # Data generation flow control
         # -----------------------------
 
         # Comparison value to solve python code style checker issue
         act_calculation_mode = _data_generation_manufacture.calculation_mode
-        # Check, if manufacture data generation is new or if it is to skip (Keep data integrity by delete old data)
-        if act_calculation_mode == CalcModeEnum.new_mode or act_calculation_mode == CalcModeEnum.skip_purge_mode:
+        # Pre set skippable flag to False
+        is_skippable = False
+        # Check, if generated manufacture data shall be skipped and are data are still valid based on skippable pre-summary
+        if act_calculation_mode == CalcModeEnum.skip_purge_mode or act_calculation_mode == CalcModeEnum.continue_mode:
+            if _summary_data.calculation_mode == CalcModeEnum.skip_mode:
+                is_skippable = True
+
+        # Keep data integrity by delete old data, if new results are generated.
+        if act_calculation_mode == CalcModeEnum.new_mode or not is_skippable:
             # Delete old data
             self.delete_study_content(True, _data_generation_manufacture.optimization_directory, _data_generation_manufacture.study_name)
 
