@@ -68,6 +68,7 @@ class CircuitConfig:
     mesh_v1: np.ndarray
     mesh_duty_cycle: np.ndarray
     mesh_i2: np.ndarray
+    mesh_weights: np.ndarray
     sampling: Sampling
     Ls: np.float64
     fs: np.float64

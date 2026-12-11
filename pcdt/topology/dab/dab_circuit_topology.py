@@ -6,7 +6,7 @@ import pickle
 import datetime
 import threading
 import copy
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 # 3rd party libraries
 import optuna
@@ -1745,7 +1745,7 @@ class DabCircuitOptimization(CircuitOptimizationBase[dab_tc.TomlDabGeneral, dab_
                     **selected_point.drop(labels="_frequency_deviation_hz").to_dict(),
                     "target_frequency_hz": target_hz,
                     "frequency_deviation_hz": selected_point["_frequency_deviation_hz"],
-                    "frequency_within_tolerance": bool(within_tolerance.loc[selected_point.name]),
+                    "frequency_within_tolerance": bool(within_tolerance.loc[cast(int, selected_point.name)]),
                 }
             )
 
