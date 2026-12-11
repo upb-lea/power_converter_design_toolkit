@@ -5,6 +5,8 @@ import os
 import logging
 import shutil
 import subprocess
+from dataclasses import dataclass
+from multiprocessing import cpu_count, get_context
 
 # 3rd party libraries
 import pandas as pd
@@ -19,6 +21,29 @@ from pcdt.constant_path import (DF_SUMMARY_FINAL_FILTERED_WEIGHTED_EFFICIENCY, F
 from pcdt.constants import FACTOR_M_TO_MM
 
 logger = logging.getLogger(__name__)
+
+# FreeCAD jobs can be memory intensive; cap concurrent combination workers.
+MAX_MANUFACTURING_PROCESSES = 4
+
+
+@dataclass(frozen=True)
+class ManufacturingCombinationTask:
+    """Input for generating manufacturing output for one combination."""
+
+    combination_id: int
+    circuit_id: int
+    capacitor_tasks: list[tuple[str, str, int]]
+    inductor_tasks: list[tuple[int, str, int, tc.TomlInductorInsulation, str]]
+    transformer_tasks: list[tuple[int, str, int, tc.TomlTransformerInsulation, str]]
+    heat_sink_id: int
+    circuit_csv_path: str
+    circuit_result_path: str
+    summary_combination_path: str
+    output_path: str
+    waveform_path: str
+    heat_sink_csv_path: str
+    circuit_configuration_type: type[CircuitOptimizationBase]
+
 
 class ManufactureDataGeneration:
     """Generate manufacturing data."""
@@ -252,12 +277,12 @@ class ManufactureDataGeneration:
             f.write(circuit_data)
 
     @staticmethod
-    def _generate_capacitor_data(capacitor_id: int, df_capacitor: pd.DataFrame, output_filepath: str, capacitor_number: int) -> None:
+    def _generate_capacitor_data(capacitor_id: str, df_capacitor: pd.DataFrame, output_filepath: str, capacitor_number: int) -> None:
         """
         Generate inductor manufacturing data.
 
         :param capacitor_id: inductor ID
-        :type capacitor_id: int
+        :type capacitor_id: str
         :param df_capacitor: inductor dataframe
         :type df_capacitor: pd.DataFrame
         :param output_filepath: output filepath
@@ -661,6 +686,66 @@ class ManufactureDataGeneration:
             logger.warning(f"Heat sink ID {heat_sink_id} STEP export failed.")
 
     @staticmethod
+    def _generate_manufacturing_combination(task: ManufacturingCombinationTask) -> int:
+        """Generate all manufacturing files for one independent combination."""
+        logger.info("Generate manufacturing data for combination_id=%s", task.combination_id)
+        os.makedirs(task.output_path, exist_ok=True)
+        os.makedirs(task.waveform_path, exist_ok=True)
+
+        df_circuit = pd.read_csv(task.circuit_csv_path)
+        ManufactureDataGeneration._generate_circuit_data(
+            task.circuit_id, df_circuit, task.output_path
+        )
+
+        task.circuit_configuration_type.generate_operating_point_table(
+            task.circuit_result_path, task.output_path
+        )
+        task.circuit_configuration_type.plot_compare_waveforms(
+            task.circuit_result_path, task.waveform_path
+        )
+        task.circuit_configuration_type.plot_single_design_operating_points(
+            task.summary_combination_path, task.output_path, str(task.combination_id)
+        )
+
+        for capacitor_id, capacitor_csv_path, capacitor_number in task.capacitor_tasks:
+            df_capacitor = pd.read_csv(capacitor_csv_path)
+            ManufactureDataGeneration._generate_capacitor_data(
+                capacitor_id, df_capacitor, task.output_path, capacitor_number
+            )
+
+        for (inductor_id, inductor_csv_path, inductor_number,
+             inductor_insulations, inductor_figure_path) in task.inductor_tasks:
+            df_inductor = pd.read_csv(inductor_csv_path)
+            ManufactureDataGeneration._generate_inductor_data(
+                inductor_id, df_inductor, task.output_path,
+                inductor_number, inductor_insulations
+            )
+            if os.path.isfile(inductor_figure_path):
+                shutil.copy2(
+                    inductor_figure_path,
+                    os.path.join(task.output_path, f"inductor_{inductor_id}.png"),
+                )
+
+        for (transformer_id, transformer_csv_path, transformer_number,
+             transformer_insulations, transformer_figure_path) in task.transformer_tasks:
+            df_transformer = pd.read_csv(transformer_csv_path)
+            ManufactureDataGeneration._generate_transformer_data(
+                transformer_id, df_transformer, task.output_path,
+                transformer_number, transformer_insulations
+            )
+            if os.path.isfile(transformer_figure_path):
+                shutil.copy2(
+                    transformer_figure_path,
+                    os.path.join(task.output_path, f"transformer_{transformer_id}.png"),
+                )
+
+        df_heat_sink = pd.read_csv(task.heat_sink_csv_path)
+        ManufactureDataGeneration._generate_heat_sink_data(
+            task.heat_sink_id, df_heat_sink, task.output_path
+        )
+        return task.combination_id
+
+    @staticmethod
     def generate_manufacturing_data(debug: tc.Debug,
                                     circuit_configuration: CircuitOptimizationBase,
                                     inductor_configuration_list: list[InductorConfiguration],
@@ -697,84 +782,159 @@ class ManufactureDataGeneration:
             # reduce dataset to the given number from the debug configuration
             df_summary = df_summary.iloc[:debug.data_generation.number_combinations_max]
 
-        for combination_id in df_summary["combination_id"]:
-            logger.info(f"Generate manufacturing data for {combination_id=}")
+        if df_summary["combination_id"].duplicated().any():
+            raise ValueError("Summary contains duplicate combination_id values; output folders would collide.")
 
-            circuit_id, capacitor_id_list, inductor_id_list, transformer_id_list, heat_sink_id = ManufactureDataGeneration._read_summary_parameters(
-                combination_id, df_summary)
+        circuit_study_directory = circuit_configuration.circuit_study_data.optimization_directory
+        circuit_filepath = os.path.join(
+            circuit_study_directory,
+            f"{circuit_configuration.circuit_study_data.study_name}.csv",
+        )
+        heat_sink_filepath = os.path.join(
+            heat_sink_configuration.optimization_directory,
+            f"{heat_sink_configuration.study_name}.csv",
+        )
+        result_dto_path = os.path.join(
+            summary_data.optimization_directory, SUMMARY_COMBINATION_FOLDER
+        )
 
-            # read circuit file
-            circuit_filepath = os.path.join(circuit_configuration.circuit_study_data.optimization_directory,
-                                            f"{circuit_configuration.circuit_study_data.study_name}.csv")
+        # Build a small task for each independent summary combination.
+        # Each worker owns one output folder and can safely write its files there.
+        task_list: list[ManufacturingCombinationTask] = []
+        for raw_combination_id in df_summary["combination_id"]:
+            combination_id = int(raw_combination_id)
+            circuit_id, capacitor_id_list, inductor_id_list, transformer_id_list, heat_sink_id = (
+                ManufactureDataGeneration._read_summary_parameters(combination_id, df_summary)
+            )
+            circuit_id = int(circuit_id)
 
-            output_filepath = os.path.join(data_generation_data.optimization_directory, str(combination_id))
-            if not os.path.exists(output_filepath):
-                os.makedirs(output_filepath)
-            waveform_filepath = os.path.join(output_filepath, DATA_GENERATION_WAVEFORM_FOLDER)
-            if not os.path.exists(waveform_filepath):
-                os.makedirs(waveform_filepath)
+            capacitor_tasks: list[tuple[str, str, int]] = []
+            for count, raw_capacitor_id in enumerate(capacitor_id_list):
+                capacitor_id = str(raw_capacitor_id)
+                capacitor_configuration = capacitor_configuration_list[count]
+                capacitor_filepath = os.path.join(
+                    capacitor_configuration.study_data.optimization_directory,
+                    str(circuit_id),
+                    capacitor_configuration.study_data.study_name,
+                    CAPACITOR_RESULTS,
+                )
+                capacitor_tasks.append((capacitor_id, capacitor_filepath, count))
 
-            df_circuit = pd.read_csv(circuit_filepath)
-            ManufactureDataGeneration._generate_circuit_data(circuit_id, df_circuit, output_filepath)
+            inductor_tasks: list[tuple[int, str, int, tc.TomlInductorInsulation, str]] = []
+            for count, raw_inductor_id in enumerate(inductor_id_list):
+                inductor_id = int(raw_inductor_id)
+                inductor_configuration = inductor_configuration_list[count]
+                inductor_toml = inductor_configuration.inductor_toml_data
+                if inductor_toml is None:
+                    raise TypeError(f"Inductor {count} configuration is missing.")
+                inductor_filepath = os.path.join(
+                    inductor_configuration.study_data.optimization_directory,
+                    str(circuit_id),
+                    inductor_configuration.study_data.study_name,
+                    f"{inductor_configuration.study_data.study_name}.csv",
+                )
+                inductor_figure_filepath = os.path.join(
+                    inductor_configuration.study_data.optimization_directory,
+                    str(circuit_id),
+                    inductor_configuration.study_data.study_name,
+                    CIRCUIT_INDUCTOR_FEM_LOSSES_FOLDER,
+                    f"{inductor_id}.png",
+                )
+                inductor_tasks.append((
+                    inductor_id,
+                    inductor_filepath,
+                    count,
+                    inductor_toml.insulations,
+                    inductor_figure_filepath,
+                ))
 
-            # generate operating point table for microcontroller programming
-            circuit_id_filepath = os.path.join(circuit_configuration.circuit_study_data.optimization_directory, FILTERED_RESULTS_PATH, f"{circuit_id}.pkl")
-            circuit_configuration.generate_operating_point_table(circuit_id_filepath, output_filepath)
-            circuit_configuration.plot_compare_waveforms(circuit_id_filepath, waveform_filepath)
-
-            # generate plots of operating points
-            result_dto_path = os.path.join(summary_data.optimization_directory, SUMMARY_COMBINATION_FOLDER)
-
-            # Assemble pkl-filename
-            combination_id_filepath = os.path.join(result_dto_path, f"{combination_id}.pkl")
-
-            # Get circuit results
-            circuit_configuration.plot_single_design_operating_points(combination_id_filepath, output_filepath, combination_id)
-
-            # read capacitor file
-            for count, capacitor_id in enumerate(capacitor_id_list):
-                capacitor_filepath = os.path.join(capacitor_configuration_list[count].study_data.optimization_directory,
-                                                  str(circuit_id), capacitor_configuration_list[count].study_data.study_name, CAPACITOR_RESULTS)
-                df_capacitor = pd.read_csv(capacitor_filepath)
-                ManufactureDataGeneration._generate_capacitor_data(capacitor_id, df_capacitor, output_filepath, count)
-
-            # read inductor file
-            for count, inductor_id in enumerate(inductor_id_list):
-                inductor_filepath = os.path.join(inductor_configuration_list[count].study_data.optimization_directory, str(circuit_id),
-                                                 inductor_configuration_list[count].study_data.study_name,
-                                                 f"{inductor_configuration_list[count].study_data.study_name}.csv")
-                df_inductor = pd.read_csv(inductor_filepath)
-                inductor_insulations = inductor_configuration_list[count].inductor_toml_data.insulations  # type: ignore
-                ManufactureDataGeneration._generate_inductor_data(inductor_id, df_inductor, output_filepath, count, inductor_insulations)
-
-                inductor_figure_filepath = os.path.join(inductor_configuration_list[count].study_data.optimization_directory, str(circuit_id),
-                                                        inductor_configuration_list[count].study_data.study_name, CIRCUIT_INDUCTOR_FEM_LOSSES_FOLDER,
-                                                        f"{inductor_id}.png")
-
-                if os.path.exists(inductor_figure_filepath):
-                    shutil.copy(inductor_figure_filepath, os.path.join(output_filepath, f"inductor_{inductor_id}.png"))
-
-            # read transformer file
-            for count, transformer_id in enumerate(transformer_id_list):
-                transformer_filepath = os.path.join(transformer_configuration_list[count].study_data.optimization_directory, str(circuit_id),
-                                                    transformer_configuration_list[count].study_data.study_name,
-                                                    f"{transformer_configuration_list[count].study_data.study_name}.csv")
-                df_transformer = pd.read_csv(transformer_filepath)
-
-                transformer_insulations = transformer_configuration_list[count].transformer_toml_data.insulation  # type: ignore
+            transformer_tasks: list[tuple[int, str, int, tc.TomlTransformerInsulation, str]] = []
+            for count, raw_transformer_id in enumerate(transformer_id_list):
+                transformer_id = int(raw_transformer_id)
+                transformer_configuration = transformer_configuration_list[count]
+                transformer_toml = transformer_configuration.transformer_toml_data
+                if transformer_toml is None:
+                    raise TypeError(f"Transformer {count} configuration is missing.")
+                transformer_insulations = transformer_toml.insulation
                 if not isinstance(transformer_insulations, tc.TomlTransformerInsulation):
-                    raise TypeError(f"Transformer insulations missing (Type {type(transformer_insulations)}, "
-                                    f"but not type pcdt.toml_checker.TomlTransformerInsulation.")
-                ManufactureDataGeneration._generate_transformer_data(transformer_id, df_transformer, output_filepath, count, transformer_insulations)
+                    raise TypeError(
+                        f"Transformer insulations missing (Type {type(transformer_insulations)}, "
+                        "expected pcdt.toml_checker.TomlTransformerInsulation)."
+                    )
+                transformer_filepath = os.path.join(
+                    transformer_configuration.study_data.optimization_directory,
+                    str(circuit_id),
+                    transformer_configuration.study_data.study_name,
+                    f"{transformer_configuration.study_data.study_name}.csv",
+                )
+                transformer_figure_filepath = os.path.join(
+                    transformer_configuration.study_data.optimization_directory,
+                    str(circuit_id),
+                    transformer_configuration.study_data.study_name,
+                    CIRCUIT_TRANSFORMER_FEM_LOSSES_FOLDER,
+                    f"{transformer_id}.png",
+                )
+                transformer_tasks.append((
+                    transformer_id,
+                    transformer_filepath,
+                    count,
+                    transformer_insulations,
+                    transformer_figure_filepath,
+                ))
 
-                transformer_figure_filepath = os.path.join(transformer_configuration_list[count].study_data.optimization_directory, str(circuit_id),
-                                                           transformer_configuration_list[count].study_data.study_name, CIRCUIT_TRANSFORMER_FEM_LOSSES_FOLDER,
-                                                           f"{transformer_id}.png")
+            output_filepath = os.path.join(
+                data_generation_data.optimization_directory, str(combination_id)
+            )
+            task_list.append(ManufacturingCombinationTask(
+                combination_id=combination_id,
+                circuit_id=circuit_id,
+                capacitor_tasks=capacitor_tasks,
+                inductor_tasks=inductor_tasks,
+                transformer_tasks=transformer_tasks,
+                heat_sink_id=int(heat_sink_id),
+                circuit_csv_path=circuit_filepath,
+                circuit_result_path=os.path.join(
+                    circuit_study_directory,
+                    FILTERED_RESULTS_PATH,
+                    f"{circuit_id}.pkl",
+                ),
+                summary_combination_path=os.path.join(
+                    result_dto_path, f"{combination_id}.pkl"
+                ),
+                output_path=output_filepath,
+                waveform_path=os.path.join(output_filepath, DATA_GENERATION_WAVEFORM_FOLDER),
+                heat_sink_csv_path=heat_sink_filepath,
+                circuit_configuration_type=type(circuit_configuration),
+            ))
 
-                if os.path.exists(transformer_figure_filepath):
-                    shutil.copy(transformer_figure_filepath, os.path.join(output_filepath, f"transformer_{transformer_id}.png"))
+        if not task_list:
+            logger.info("No summary combinations found; manufacturing data generation skipped.")
+            return
 
-            # read heat sink file
-            heat_sink_filepath = os.path.join(heat_sink_configuration.optimization_directory, f"{heat_sink_configuration.study_name}.csv")
-            df_heat_sink = pd.read_csv(heat_sink_filepath)
-            ManufactureDataGeneration._generate_heat_sink_data(heat_sink_id, df_heat_sink, output_filepath)
+        number_processes = min(
+            cpu_count(), len(task_list), MAX_MANUFACTURING_PROCESSES
+        )
+        logger.info(
+            "Generating %d manufacturing combinations with %d process/processes.",
+            len(task_list),
+            number_processes,
+        )
+
+        if number_processes == 1:
+            completed_combinations = [
+                ManufactureDataGeneration._generate_manufacturing_combination(task)
+                for task in task_list
+            ]
+        else:
+            # Spawn avoids inheriting native-library state; every combination
+            # writes to its own directory, and map propagates worker errors.
+            with get_context("spawn").Pool(processes=number_processes) as pool:
+                completed_combinations = pool.map(
+                    ManufactureDataGeneration._generate_manufacturing_combination,
+                    task_list,
+                )
+
+        logger.info(
+            "Finished manufacturing data generation for %d combination(s).",
+            len(completed_combinations),
+        )
