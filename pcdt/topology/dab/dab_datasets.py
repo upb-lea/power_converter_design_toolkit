@@ -149,6 +149,10 @@ class HandleDabDto:
         p_m1_cond = pcdt_loss.transistor_conduction_loss(i_m1_rms, transistor_dto_1)
         p_m2_cond = pcdt_loss.transistor_conduction_loss(i_m2_rms, transistor_dto_2)
 
+        # gate charge losses
+        p_m1_gate = transistor_dto_1.q_g * fs * (transistor_dto_1.v_g_on - transistor_dto_1.v_g_off)
+        p_m2_gate = transistor_dto_2.q_g * fs * (transistor_dto_2.v_g_on - transistor_dto_2.v_g_off)
+
         calc_losses = d_dtos.CalcLosses(**{'p_m1_conduction': p_m1_cond,
                                            'p_m2_conduction': p_m2_cond,
                                            'p_dab_conduction': 4 * (p_m1_cond + p_m2_cond),
@@ -164,6 +168,10 @@ class HandleDabDto:
                                            'p_m1_switching': np.nan,
                                            'p_m2_switching': np.nan,
                                            'p_dab_switching': np.nan,
+                                           # gate charge losses
+                                           'p_m1_gate': p_m1_gate,
+                                           'p_m2_gate': p_m2_gate,
+                                           'p_dab_gate': 4 * (p_m1_gate + p_m2_gate),
                                            # total loss
                                            'p_dab': np.nan})
 
@@ -370,6 +378,12 @@ class HandleDabDto:
             p_m1_cond = dto.calc_losses.p_m1_conduction
             p_m2_cond = dto.calc_losses.p_m2_conduction
 
+            # gate charge losses
+            p_m1_gate = dto.input_config.transistor_dto_1.q_g * dto.input_config.fs * \
+                (dto.input_config.transistor_dto_1.v_g_on - dto.input_config.transistor_dto_1.v_g_off)
+            p_m2_gate = dto.input_config.transistor_dto_2.q_g * dto.input_config.fs * \
+                (dto.input_config.transistor_dto_2.v_g_on - dto.input_config.transistor_dto_2.v_g_off)
+
             calc_losses = d_dtos.CalcLosses(**{'p_m1_conduction': p_m1_cond,
                                                'p_m2_conduction': p_m2_cond,
                                                'p_dab_conduction': 4 * (p_m1_cond + p_m2_cond),
@@ -385,9 +399,13 @@ class HandleDabDto:
                                                'p_m1_switching': 2 * (p_turn_off_1a + p_turn_off_1b),
                                                'p_m2_switching': 2 * (p_turn_off_2a + p_turn_off_2b),
                                                'p_dab_switching': 2 * (p_turn_off_1a + p_turn_off_1b) + 2 * (p_turn_off_2a + p_turn_off_2b),
+                                               # gate charge losses
+                                               'p_m1_gate': p_m1_gate,
+                                               'p_m2_gate': p_m2_gate,
+                                               'p_dab_gate': 4 * (p_m1_gate + p_m2_gate),
                                                # total loss
                                                'p_dab': 4 * (p_m1_cond + p_m2_cond) + 2 * (p_turn_off_1a + p_turn_off_1b) + \
-                                               2 * (p_turn_off_2a + p_turn_off_2b)})
+                                               2 * (p_turn_off_2a + p_turn_off_2b) + 4 * (p_m1_gate + p_m2_gate)})
 
             dto.calc_losses = calc_losses
 
@@ -1017,7 +1035,10 @@ class HandleDabDto:
             turn_off_voltage=transistor.wp.e_off.v_supply,
             # switching loss measurement fitted curves
             turn_on_fit_factors=transistor.wp.e_on_meas_fit,
-            turn_off_fit_factors=transistor.wp.e_off_meas_fit
+            turn_off_fit_factors=transistor.wp.e_off_meas_fit,
+            q_g=transistor.wp.q_gate,
+            v_g_on=transistor.wp.v_g_on,
+            v_g_off=transistor.wp.v_g_off
         )
 
         return transistor_dto
@@ -1283,8 +1304,8 @@ class HandleDabDto:
         if np.any(np.isnan(circuit_dto.calc_losses.p_m2_switching)):
             raise ValueError("Missing transistor switching loss calculation of bridge 2.")
 
-        b1_transistor_loss_matrix = circuit_dto.calc_losses.p_m1_conduction + circuit_dto.calc_losses.p_m1_switching
-        b2_transistor_loss_matrix = circuit_dto.calc_losses.p_m2_conduction + circuit_dto.calc_losses.p_m2_switching
+        b1_transistor_loss_matrix = circuit_dto.calc_losses.p_m1_conduction + circuit_dto.calc_losses.p_m1_switching + circuit_dto.calc_losses.p_m1_gate
+        b2_transistor_loss_matrix = circuit_dto.calc_losses.p_m2_conduction + circuit_dto.calc_losses.p_m2_switching + circuit_dto.calc_losses.p_m2_gate
 
         # get all the losses in a matrix
         r_th_copper_coin_1, copper_coin_area_1 = ThermalCalcSupport.calculate_r_th_copper_coin(
