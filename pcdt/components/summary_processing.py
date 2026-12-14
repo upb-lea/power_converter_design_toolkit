@@ -63,6 +63,7 @@ class SummaryProcessing:
 
         # Dictionary of circuit data and actual study data information
         self._summary_configuration_list = []
+        self._pre_summary_filepath: str | None = None
 
     def init_thermal_configuration(self, act_heat_sink_data: TomlHeatSink) -> bool:
         """Initialize the thermal parameter of the connection points for the inductor and transformer.
@@ -114,7 +115,7 @@ class SummaryProcessing:
         # Check if target folder exists
         if os.path.exists(act_dir_name):
             # Create list of filepaths
-            file_list = os.listdir(act_dir_name)
+            file_list = sorted(os.listdir(act_dir_name))
             # Filter basename without extension
             for file_name in file_list:
                 # Create file path
@@ -161,7 +162,8 @@ class SummaryProcessing:
     def initialize_processing(self, act_filter_data: FilterData, act_capacitor_data_list: list[CapacitorConfiguration],
                               act_inductor_data_list: list[InductorConfiguration],
                               act_transformer_data_list: list[TransformerConfiguration],
-                              summary_study_data: StudyData, is_pre_summary: bool) -> None:
+                              summary_study_data: StudyData, is_pre_summary: bool,
+                              pre_summary_study_data: StudyData | None = None) -> None:
         """Initialize lists for from analytic or simulation run to perform the summary.
 
         :param act_filter_data: circuit design list
@@ -176,8 +178,16 @@ class SummaryProcessing:
         :type  summary_study_data: StudyData
         :param is_pre_summary: True for pre-summary, False for summary
         :type is_pre_summary: bool
+        :param pre_summary_study_data: Required for the final summary to reuse the complete pre-summary's IDs
+        :type pre_summary_study_data: StudyData | None
         """
         # Variable declaration
+
+        if not is_pre_summary and pre_summary_study_data is None:
+            raise ValueError("Final summary requires pre_summary_study_data to preserve combination_id values.")
+        self._pre_summary_filepath = None
+        if not is_pre_summary and pre_summary_study_data is not None:
+            self._pre_summary_filepath = os.path.join(pre_summary_study_data.optimization_directory, DF_SUMMARY_FINAL)
 
         if is_pre_summary:
             # pre summary using reluctance model results (inductive components)
@@ -756,6 +766,81 @@ class SummaryProcessing:
 
         return act_df_for_hs
 
+    @staticmethod
+    def _assign_combination_ids(act_df: pd.DataFrame, pre_summary_filepath: str | None = None) -> pd.DataFrame:
+        """Assign new pre-summary IDs or reuse them by electrical component identity.
+
+        Heat sinks and calculated quantities deliberately do not belong to the identity.
+
+        :param act_df: Complete combinations, before filtering or CSV conversion
+        :param pre_summary_filepath: Complete pre-summary CSV, or None when generating a pre-summary
+        :return: DataFrame indexed by unique integer combination_id values
+        :raises ValueError: If identities or reference IDs are missing, ambiguous or incompatible
+        """
+        key_pattern = r"(?:capacitor|inductor|transformer)_(?:id|study_name)_\d+"
+        key_columns = ["circuit_id", *sorted(act_df.columns[act_df.columns.str.fullmatch(key_pattern)])]
+
+        def combination_keys(frame: pd.DataFrame, source: str) -> pd.MultiIndex:
+            """Validate identity columns and preserve string IDs, including leading zeros.
+
+            :param frame: DataFrame containing the circuit and component identity columns
+            :type frame: pd.DataFrame
+            :param source: Name of the data source used in validation error messages
+            :type source: str
+            :return: Unique combination keys with string-valued identity fields
+            :rtype: pd.MultiIndex
+            :raises ValueError: If identity columns or values are missing, incompatible or duplicated
+            """
+            if "circuit_id" not in frame.columns:
+                raise ValueError(f"{source}: missing circuit_id column.")
+            component_columns = set(frame.columns[frame.columns.str.fullmatch(key_pattern)])
+            if component_columns != set(key_columns[1:]):
+                raise ValueError(f"{source}: component identity columns do not match the summary.")
+            for column in component_columns:
+                counterpart = column.replace("_study_name_", "_id_") if "_study_name_" in column else \
+                    column.replace("_id_", "_study_name_")
+                if counterpart not in component_columns:
+                    raise ValueError(f"{source}: missing component identity column {counterpart}.")
+            values = frame[key_columns]
+            if values.isna().any().any() or values.astype(str).eq("").any().any():
+                raise ValueError(f"{source}: missing values in combination identity columns.")
+            keys = pd.MultiIndex.from_frame(values.astype(str))
+            if keys.has_duplicates:
+                raise ValueError(f"{source}: duplicate combination keys; combination_id mapping is ambiguous.")
+            return keys
+
+        keys = combination_keys(act_df, "Summary")
+        # The assigned index is the sole authoritative combination ID, including
+        # when the input was loaded from CSV and still contains an old ID column.
+        result = act_df.drop(columns="combination_id", errors="ignore").reset_index(drop=True)
+        if pre_summary_filepath is None:
+            result.index.name = "combination_id"
+            return result
+
+        # Read identities as strings: pandas' type inference would lose leading zeros
+        # and interpret valid study names such as 'NA' as missing values.
+        pre_summary = pd.read_csv(pre_summary_filepath, dtype=str, keep_default_na=False)
+        reference_keys = combination_keys(pre_summary, "Pre-summary")
+        if "combination_id" not in pre_summary.columns:
+            raise ValueError("Pre-summary: missing combination_id column.")
+        reference_ids = pre_summary["combination_id"]
+        if not reference_ids.str.fullmatch(r"\d+").all():
+            raise ValueError("Pre-summary: combination_id values must be non-negative integers.")
+        try:
+            reference_ids = reference_ids.astype("int64")
+        except (ValueError, OverflowError) as exc:
+            raise ValueError(
+                f"Pre-summary: combination_id values must fit the int64 range 0 to {np.iinfo(np.int64).max}."
+            ) from exc
+        if reference_ids.duplicated().any():
+            raise ValueError("Pre-summary: duplicate combination_id values.")
+        positions = reference_keys.get_indexer(keys)
+        if (positions < 0).any():
+            missing_keys = keys[positions < 0].tolist()[:5]
+            raise ValueError(f"Summary combinations not found in complete pre-summary: {missing_keys}.")
+        result.index = pd.Index(reference_ids.to_numpy()[positions], name="combination_id")
+        return result
+
     def generate_result_database(self, act_df: pd.DataFrame, control_board_volume: float, control_board_loss: float,
                                  output_power: np.ndarray, weights: np.ndarray) -> pd.DataFrame:
         """
@@ -835,10 +920,9 @@ class SummaryProcessing:
         act_df["efficiency"] = act_df["total_loss_array"].apply(lambda x: (np.abs(output_power) - x) / np.abs(output_power))
         act_df["weighted_efficiency"] = act_df["efficiency"].apply(lambda x: np.sum(x * weights))
 
-        # generate a new unique index for the combined dataframe
-        # this helps to easily address unique combinations by the index
-        act_df = act_df.reset_index(drop=True)
-        act_df.index.name = "combination_id"
+        # Keep the complete pre-summary's identities even if FEM changes ordering
+        # or removes candidates. Index gaps are intentional and also used by DTO export.
+        act_df = self._assign_combination_ids(act_df, self._pre_summary_filepath)
 
         df_backup_list = SummaryProcessing._backup_columns(
             act_df, ["total_loss_array", "circuit_loss_array", "capacitor_loss_array",

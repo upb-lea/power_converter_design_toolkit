@@ -2478,7 +2478,8 @@ class MainCtl:
                 act_capacitor_data_list=self._capacitor_selection_configuration_list,
                 act_inductor_data_list=self._inductor_study_configuration_list,
                 act_transformer_data_list=self._transformer_study_configuration_list,
-                summary_study_data=_summary_data, is_pre_summary=False)
+                summary_study_data=_summary_data, is_pre_summary=False,
+                pre_summary_study_data=_pre_summary_data)
 
             # Start summary processing by generating the DataFrame from calculated simulation results
             s_df = self._summary_processing.generate_cooling_requirement_database(
