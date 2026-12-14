@@ -192,6 +192,9 @@ class ParetoPlots:
 
                 df_fem_result = pd.DataFrame(inductor_fem_selected_result_list, columns=[volume_key, loss_key])
 
+                if df_fem_result.empty():
+                    break
+
                 loss_array_from_index = df_fem_result[loss_key].apply(lambda x: x[vvp_index[0]][vvp_index[1]][vvp_index[2]]).tolist()
 
                 # Append label and color
@@ -298,6 +301,9 @@ class ParetoPlots:
                     transformer_fem_selected_result_list.append((transformer_fem_result_dto.volume * FACTOR_M3_TO_CM3, transformer_fem_result_dto.loss_array))
 
                 df_fem_result = pd.DataFrame(transformer_fem_selected_result_list, columns=[volume_key, loss_key])
+
+                if df_fem_result.empty():
+                    break
 
                 loss_array_from_index = df_fem_result[loss_key].apply(lambda x: x[vvp_index[0]][vvp_index[1]][vvp_index[2]]).tolist()
 
