@@ -192,23 +192,24 @@ class ParetoPlots:
 
                 df_fem_result = pd.DataFrame(inductor_fem_selected_result_list, columns=[volume_key, loss_key])
 
-                loss_array_from_index = df_fem_result[loss_key].apply(lambda x: x[vvp_index[0]][vvp_index[1]][vvp_index[2]]).tolist()
+                if not df_fem_result.empty:
+                    loss_array_from_index = df_fem_result[loss_key].apply(lambda x: x[vvp_index[0]][vvp_index[1]][vvp_index[2]]).tolist()
 
-                # Append label and color
-                label_list.append("FEM")
-                color_list.append("green")
-                alpha_list.append(0.5)
+                    # Append label and color
+                    label_list.append("FEM")
+                    color_list.append("green")
+                    alpha_list.append(0.5)
 
-                # Add  fem simulation points
-                x_values_list.append(df_fem_result[volume_key])
-                y_values_list.append(loss_array_from_index)
+                    # Add  fem simulation points
+                    x_values_list.append(df_fem_result[volume_key])
+                    y_values_list.append(loss_array_from_index)
 
-                # Scaling needs to update
-                x_scale_min = min(x_scale_min, 0.9 * df_fem_result[volume_key].min())
-                x_scale_max = max(x_scale_max, 1.1 * df_fem_result[volume_key].max())
+                    # Scaling needs to update
+                    x_scale_min = min(x_scale_min, 0.9 * df_fem_result[volume_key].min())
+                    x_scale_max = max(x_scale_max, 1.1 * df_fem_result[volume_key].max())
 
-                y_scale_min = min(y_scale_min, 0.9 * np.min(loss_array_from_index))
-                y_scale_max = max(y_scale_max, 1.1 * np.max(loss_array_from_index))
+                    y_scale_min = min(y_scale_min, 0.9 * np.min(loss_array_from_index))
+                    y_scale_max = max(y_scale_max, 1.1 * np.max(loss_array_from_index))
 
             # Set the target directory
             fig_name = os.path.join(summary_directory, f"inductor_c{circuit_number}_{inductor_study_data.study_name}")
@@ -299,24 +300,25 @@ class ParetoPlots:
 
                 df_fem_result = pd.DataFrame(transformer_fem_selected_result_list, columns=[volume_key, loss_key])
 
-                loss_array_from_index = df_fem_result[loss_key].apply(lambda x: x[vvp_index[0]][vvp_index[1]][vvp_index[2]]).tolist()
+                if not df_fem_result.empty:
+                    loss_array_from_index = df_fem_result[loss_key].apply(lambda x: x[vvp_index[0]][vvp_index[1]][vvp_index[2]]).tolist()
 
-                # Append label and color
-                label_list.append("FEM")
-                color_list.append("green")
-                alpha_list.append(0.5)
+                    # Append label and color
+                    label_list.append("FEM")
+                    color_list.append("green")
+                    alpha_list.append(0.5)
 
-                # Add  fem simulation points
-                x_values_list.append(df_fem_result[volume_key])
-                y_values_list.append(loss_array_from_index)
+                    # Add  fem simulation points
+                    x_values_list.append(df_fem_result[volume_key])
+                    y_values_list.append(loss_array_from_index)
 
-                # Scaling needs to update
-                x_scale_min = min(x_scale_min, 0.9 * df_fem_result[volume_key].min())
-                x_scale_max = max(x_scale_max, 1.1 * df_fem_result[volume_key].max())
+                    # Scaling needs to update
+                    x_scale_min = min(x_scale_min, 0.9 * df_fem_result[volume_key].min())
+                    x_scale_max = max(x_scale_max, 1.1 * df_fem_result[volume_key].max())
 
-                if loss_array_from_index:
-                    y_scale_min = min(y_scale_min, 0.9 * np.min(loss_array_from_index))
-                    y_scale_max = max(y_scale_max, 1.1 * np.max(loss_array_from_index))
+                    if loss_array_from_index:
+                        y_scale_min = min(y_scale_min, 0.9 * np.min(loss_array_from_index))
+                        y_scale_max = max(y_scale_max, 1.1 * np.max(loss_array_from_index))
 
             # Set the target directory
             fig_name = os.path.join(summary_directory, f"transformer_c{circuit_number}_{transformer_study_data.study_name}")
