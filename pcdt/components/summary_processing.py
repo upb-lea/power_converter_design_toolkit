@@ -162,7 +162,7 @@ class SummaryProcessing:
     def initialize_processing(self, act_filter_data: FilterData, act_capacitor_data_list: list[CapacitorConfiguration],
                               act_inductor_data_list: list[InductorConfiguration],
                               act_transformer_data_list: list[TransformerConfiguration],
-                              summary_study_data: StudyData, is_pre_summary: bool,
+                              summary_study_data: StudyData,
                               pre_summary_study_data: StudyData | None = None) -> None:
         """Initialize lists for from analytic or simulation run to perform the summary.
 
@@ -176,20 +176,15 @@ class SummaryProcessing:
         :type act_transformer_data_list: list[TransformerConfiguration]
         :param summary_study_data: Study data for pre-summary or summary
         :type  summary_study_data: StudyData
-        :param is_pre_summary: True for pre-summary, False for summary
-        :type is_pre_summary: bool
         :param pre_summary_study_data: Required for the final summary to reuse the complete pre-summary's IDs
         :type pre_summary_study_data: StudyData | None
         """
         # Variable declaration
-
-        if not is_pre_summary and pre_summary_study_data is None:
-            raise ValueError("Final summary requires pre_summary_study_data to preserve combination_id values.")
         self._pre_summary_filepath = None
-        if not is_pre_summary and pre_summary_study_data is not None:
+        if pre_summary_study_data is not None:
             self._pre_summary_filepath = os.path.join(pre_summary_study_data.optimization_directory, DF_SUMMARY_FINAL)
 
-        if is_pre_summary:
+        if pre_summary_study_data is None:
             # pre summary using reluctance model results (inductive components)
             inductor_result_directory = CIRCUIT_INDUCTOR_RELUCTANCE_LOSSES_FOLDER
             transformer_result_directory = CIRCUIT_TRANSFORMER_RELUCTANCE_LOSSES_FOLDER
@@ -766,6 +761,35 @@ class SummaryProcessing:
 
         return act_df_for_hs
 
+    def _combination_keys(frame: pd.DataFrame, source: str, key_pattern: str, key_columns: str) -> pd.MultiIndex:
+        """Validate identity columns and preserve string IDs, including leading zeros.
+
+        :param frame: DataFrame containing the circuit and component identity columns
+        :type frame: pd.DataFrame
+        :param source: Name of the data source used in validation error messages
+        :type source: str
+        :return: Unique combination keys with string-valued identity fields
+        :rtype: pd.MultiIndex
+        :raises ValueError: If identity columns or values are missing, incompatible or duplicated
+        """
+        if "circuit_id" not in frame.columns:
+            raise ValueError(f"{source}: missing circuit_id column.")
+        component_columns = set(frame.columns[frame.columns.str.fullmatch(key_pattern)])
+        if component_columns != set(key_columns[1:]):
+            raise ValueError(f"{source}: component identity columns do not match the summary.")
+        for column in component_columns:
+            counterpart = column.replace("_study_name_", "_id_") if "_study_name_" in column else \
+                column.replace("_id_", "_study_name_")
+            if counterpart not in component_columns:
+                raise ValueError(f"{source}: missing component identity column {counterpart}.")
+        values = frame[key_columns]
+        if values.isna().any().any() or values.astype(str).eq("").any().any():
+            raise ValueError(f"{source}: missing values in combination identity columns.")
+        keys = pd.MultiIndex.from_frame(values.astype(str))
+        if keys.has_duplicates:
+            raise ValueError(f"{source}: duplicate combination keys; combination_id mapping is ambiguous.")
+        return keys
+
     @staticmethod
     def _assign_combination_ids(act_df: pd.DataFrame, pre_summary_filepath: str | None = None) -> pd.DataFrame:
         """Assign new pre-summary IDs or reuse them by electrical component identity.
@@ -780,36 +804,7 @@ class SummaryProcessing:
         key_pattern = r"(?:capacitor|inductor|transformer)_(?:id|study_name)_\d+"
         key_columns = ["circuit_id", *sorted(act_df.columns[act_df.columns.str.fullmatch(key_pattern)])]
 
-        def combination_keys(frame: pd.DataFrame, source: str) -> pd.MultiIndex:
-            """Validate identity columns and preserve string IDs, including leading zeros.
-
-            :param frame: DataFrame containing the circuit and component identity columns
-            :type frame: pd.DataFrame
-            :param source: Name of the data source used in validation error messages
-            :type source: str
-            :return: Unique combination keys with string-valued identity fields
-            :rtype: pd.MultiIndex
-            :raises ValueError: If identity columns or values are missing, incompatible or duplicated
-            """
-            if "circuit_id" not in frame.columns:
-                raise ValueError(f"{source}: missing circuit_id column.")
-            component_columns = set(frame.columns[frame.columns.str.fullmatch(key_pattern)])
-            if component_columns != set(key_columns[1:]):
-                raise ValueError(f"{source}: component identity columns do not match the summary.")
-            for column in component_columns:
-                counterpart = column.replace("_study_name_", "_id_") if "_study_name_" in column else \
-                    column.replace("_id_", "_study_name_")
-                if counterpart not in component_columns:
-                    raise ValueError(f"{source}: missing component identity column {counterpart}.")
-            values = frame[key_columns]
-            if values.isna().any().any() or values.astype(str).eq("").any().any():
-                raise ValueError(f"{source}: missing values in combination identity columns.")
-            keys = pd.MultiIndex.from_frame(values.astype(str))
-            if keys.has_duplicates:
-                raise ValueError(f"{source}: duplicate combination keys; combination_id mapping is ambiguous.")
-            return keys
-
-        keys = combination_keys(act_df, "Summary")
+        keys = SummaryProcessing._combination_keys(act_df, "Summary", key_pattern, key_columns)
         # The assigned index is the sole authoritative combination ID, including
         # when the input was loaded from CSV and still contains an old ID column.
         result = act_df.drop(columns="combination_id", errors="ignore").reset_index(drop=True)
@@ -820,7 +815,7 @@ class SummaryProcessing:
         # Read identities as strings: pandas' type inference would lose leading zeros
         # and interpret valid study names such as 'NA' as missing values.
         pre_summary = pd.read_csv(pre_summary_filepath, dtype=str, keep_default_na=False)
-        reference_keys = combination_keys(pre_summary, "Pre-summary")
+        reference_keys = SummaryProcessing._combination_keys(pre_summary, "Pre-summary", key_pattern, key_columns)
         if "combination_id" not in pre_summary.columns:
             raise ValueError("Pre-summary: missing combination_id column.")
         reference_ids = pre_summary["combination_id"]

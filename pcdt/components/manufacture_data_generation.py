@@ -27,7 +27,7 @@ MAX_MANUFACTURING_PROCESSES = 4
 
 
 @dataclass(frozen=True)
-class ManufacturingCombinationTask:
+class ManufacturingCombinationDTOManufacturingCombinationTask:
     """Input for generating manufacturing output for one combination."""
 
     combination_id: int
@@ -686,7 +686,7 @@ class ManufactureDataGeneration:
             logger.warning(f"Heat sink ID {heat_sink_id} STEP export failed.")
 
     @staticmethod
-    def _generate_manufacturing_combination(task: ManufacturingCombinationTask) -> int:
+    def _generate_manufacturing_combination(task: ManufacturingCombinationDTO) -> int:
         """Generate all manufacturing files for one independent combination."""
         logger.info("Generate manufacturing data for combination_id=%s", task.combination_id)
         os.makedirs(task.output_path, exist_ok=True)
@@ -800,7 +800,7 @@ class ManufactureDataGeneration:
 
         # Build a small task for each independent summary combination.
         # Each worker owns one output folder and can safely write its files there.
-        task_list: list[ManufacturingCombinationTask] = []
+        task_list: list[ManufacturingCombinationDTO] = []
         for raw_combination_id in df_summary["combination_id"]:
             combination_id = int(raw_combination_id)
             circuit_id, capacitor_id_list, inductor_id_list, transformer_id_list, heat_sink_id = (
@@ -885,7 +885,7 @@ class ManufactureDataGeneration:
             output_filepath = os.path.join(
                 data_generation_data.optimization_directory, str(combination_id)
             )
-            task_list.append(ManufacturingCombinationTask(
+            task_list.append(ManufacturingCombinationDTO(
                 combination_id=combination_id,
                 circuit_id=circuit_id,
                 capacitor_tasks=capacitor_tasks,
