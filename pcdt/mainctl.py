@@ -2324,7 +2324,7 @@ class MainCtl:
                 act_capacitor_data_list=self._capacitor_selection_configuration_list,
                 act_inductor_data_list=self._inductor_study_configuration_list,
                 act_transformer_data_list=self._transformer_study_configuration_list,
-                summary_study_data=_pre_summary_data)
+                pre_summary_data=_pre_summary_data)
 
             # Delete processing complete indicator
             MainCtl._delete_processing_complete(_pre_summary_data.optimization_directory, PROCESSING_COMPLETE_FILE)
@@ -2478,8 +2478,8 @@ class MainCtl:
                 act_capacitor_data_list=self._capacitor_selection_configuration_list,
                 act_inductor_data_list=self._inductor_study_configuration_list,
                 act_transformer_data_list=self._transformer_study_configuration_list,
-                summary_study_data=_summary_data,
-                pre_summary_study_data=_pre_summary_data)
+                pre_summary_data=_pre_summary_data,
+                summary_data=_summary_data)
 
             # Start summary processing by generating the DataFrame from calculated simulation results
             s_df = self._summary_processing.generate_cooling_requirement_database(

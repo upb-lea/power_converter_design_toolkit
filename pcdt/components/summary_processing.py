@@ -162,8 +162,8 @@ class SummaryProcessing:
     def initialize_processing(self, act_filter_data: FilterData, act_capacitor_data_list: list[CapacitorConfiguration],
                               act_inductor_data_list: list[InductorConfiguration],
                               act_transformer_data_list: list[TransformerConfiguration],
-                              summary_study_data: StudyData,
-                              pre_summary_study_data: StudyData | None = None) -> None:
+                              pre_summary_data: StudyData,
+                              summary_data: StudyData | None = None) -> None:
         """Initialize lists for from analytic or simulation run to perform the summary.
 
         :param act_filter_data: circuit design list
@@ -174,17 +174,26 @@ class SummaryProcessing:
         :type act_inductor_data_list: list[InductorConfiguration]
         :param act_transformer_data_list: transformer study data
         :type act_transformer_data_list: list[TransformerConfiguration]
-        :param summary_study_data: Study data for pre-summary or summary
-        :type  summary_study_data: StudyData
-        :param pre_summary_study_data: Required for the final summary to reuse the complete pre-summary's IDs
-        :type pre_summary_study_data: StudyData | None
+        :param pre_summary_data: Pre-summary data
+        :type pre_summary_data: StudyData
+        :param summary_data: Summary data IDs
+        :type summary_data: StudyData | None
         """
+        if summary_data is None:
+            # pre summary generation
+            data_for_summary = pre_summary_data
+            data_for_keeping_ids = None
+        else:
+            # summary generation
+            data_for_summary = summary_data
+            data_for_keeping_ids = pre_summary_data
+
         # Variable declaration
         self._pre_summary_filepath = None
-        if pre_summary_study_data is not None:
-            self._pre_summary_filepath = os.path.join(pre_summary_study_data.optimization_directory, DF_SUMMARY_FINAL)
+        if data_for_keeping_ids is not None:
+            self._pre_summary_filepath = os.path.join(data_for_keeping_ids.optimization_directory, DF_SUMMARY_FINAL)
 
-        if pre_summary_study_data is None:
+        if data_for_keeping_ids is None:
             # pre summary using reluctance model results (inductive components)
             inductor_result_directory = CIRCUIT_INDUCTOR_RELUCTANCE_LOSSES_FOLDER
             transformer_result_directory = CIRCUIT_TRANSFORMER_RELUCTANCE_LOSSES_FOLDER
@@ -194,7 +203,7 @@ class SummaryProcessing:
             transformer_result_directory = CIRCUIT_TRANSFORMER_FEM_LOSSES_FOLDER
 
         # Set study data
-        self._summary_study_data = summary_study_data
+        self._summary_study_data = data_for_summary
 
         # Index of designs, which miss a component solution (No pkl-file available for this design)
         missing_component_index_list: list[str] = []
