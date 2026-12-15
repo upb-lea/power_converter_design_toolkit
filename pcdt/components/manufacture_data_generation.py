@@ -27,7 +27,7 @@ MAX_MANUFACTURING_PROCESSES = 4
 
 
 @dataclass(frozen=True)
-class ManufacturingCombinationDTOManufacturingCombinationTask:
+class ManufacturingCombinationDTO:
     """Input for generating manufacturing output for one combination."""
 
     combination_id: int

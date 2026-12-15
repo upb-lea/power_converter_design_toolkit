@@ -761,13 +761,18 @@ class SummaryProcessing:
 
         return act_df_for_hs
 
-    def _combination_keys(frame: pd.DataFrame, source: str, key_pattern: str, key_columns: str) -> pd.MultiIndex:
+    @staticmethod
+    def _combination_keys(frame: pd.DataFrame, source: str, key_pattern: str, key_columns: list[str]) -> pd.MultiIndex:
         """Validate identity columns and preserve string IDs, including leading zeros.
 
         :param frame: DataFrame containing the circuit and component identity columns
         :type frame: pd.DataFrame
         :param source: Name of the data source used in validation error messages
         :type source: str
+        :param key_pattern: key pattern
+        :type key_pattern: str
+        :param key_columns: key columns
+        :type key_columns: list[str]
         :return: Unique combination keys with string-valued identity fields
         :rtype: pd.MultiIndex
         :raises ValueError: If identity columns or values are missing, incompatible or duplicated
