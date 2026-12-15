@@ -5,7 +5,6 @@ import os
 import logging
 import shutil
 import subprocess
-from dataclasses import dataclass
 from multiprocessing import cpu_count, get_context
 
 # 3rd party libraries
@@ -19,31 +18,12 @@ from pcdt.constant_path import (DF_SUMMARY_FINAL_FILTERED_WEIGHTED_EFFICIENCY, F
                                 CIRCUIT_INDUCTOR_FEM_LOSSES_FOLDER, CIRCUIT_TRANSFORMER_FEM_LOSSES_FOLDER, CAPACITOR_RESULTS,
                                 DATA_GENERATION_WAVEFORM_FOLDER)
 from pcdt.constants import FACTOR_M_TO_MM
+from pcdt.components.manufacture_data_generation_dtos import ManufacturingCombinationTask
 
 logger = logging.getLogger(__name__)
 
 # FreeCAD jobs can be memory intensive; cap concurrent combination workers.
 MAX_MANUFACTURING_PROCESSES = 4
-
-
-@dataclass(frozen=True)
-class ManufacturingCombinationDTO:
-    """Input for generating manufacturing output for one combination."""
-
-    combination_id: int
-    circuit_id: int
-    capacitor_tasks: list[tuple[str, str, int]]
-    inductor_tasks: list[tuple[int, str, int, tc.TomlInductorInsulation, str]]
-    transformer_tasks: list[tuple[int, str, int, tc.TomlTransformerInsulation, str]]
-    heat_sink_id: int
-    circuit_csv_path: str
-    circuit_result_path: str
-    summary_combination_path: str
-    output_path: str
-    waveform_path: str
-    heat_sink_csv_path: str
-    circuit_configuration_type: type[CircuitOptimizationBase]
-
 
 class ManufactureDataGeneration:
     """Generate manufacturing data."""
@@ -686,7 +666,7 @@ class ManufactureDataGeneration:
             logger.warning(f"Heat sink ID {heat_sink_id} STEP export failed.")
 
     @staticmethod
-    def _generate_manufacturing_combination(task: ManufacturingCombinationDTO) -> int:
+    def _generate_manufacturing_combination(task: ManufacturingCombinationTask) -> int:
         """Generate all manufacturing files for one independent combination."""
         logger.info("Generate manufacturing data for combination_id=%s", task.combination_id)
         os.makedirs(task.output_path, exist_ok=True)
@@ -800,7 +780,7 @@ class ManufactureDataGeneration:
 
         # Build a small task for each independent summary combination.
         # Each worker owns one output folder and can safely write its files there.
-        task_list: list[ManufacturingCombinationDTO] = []
+        task_list: list[ManufacturingCombinationTask] = []
         for raw_combination_id in df_summary["combination_id"]:
             combination_id = int(raw_combination_id)
             circuit_id, capacitor_id_list, inductor_id_list, transformer_id_list, heat_sink_id = (
@@ -885,7 +865,7 @@ class ManufactureDataGeneration:
             output_filepath = os.path.join(
                 data_generation_data.optimization_directory, str(combination_id)
             )
-            task_list.append(ManufacturingCombinationDTO(
+            task_list.append(ManufacturingCombinationTask(
                 combination_id=combination_id,
                 circuit_id=circuit_id,
                 capacitor_tasks=capacitor_tasks,
