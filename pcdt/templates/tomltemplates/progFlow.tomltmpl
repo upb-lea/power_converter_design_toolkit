@@ -71,6 +71,7 @@
     calculation_mode_visualization = "new" # (new,skip_purge)
     calculation_mode_manufacture = "new" # (new,continue,skip_purge)
     subdirectory = "07_pre_data_generation"
+    # max_processes = 8 # Optional manufacturing worker ceiling; omit for CPU-based automatic selection (1 = serial).
 
 [summary]
     calculation_mode = "new" # (new,skip)
@@ -80,3 +81,4 @@
     calculation_mode_visualization = "new" # (new,skip_purge)
     calculation_mode_manufacture = "new" # (new,continue,skip_purge)
     subdirectory = "09_data_generation"
+    # max_processes = 8 # Optional manufacturing worker ceiling; omit for CPU-based automatic selection (1 = serial).

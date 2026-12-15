@@ -6,7 +6,7 @@ import logging
 import shutil
 import subprocess
 from dataclasses import dataclass
-from multiprocessing import cpu_count, get_context
+from multiprocessing import get_context
 
 # 3rd party libraries
 import pandas as pd
@@ -21,10 +21,6 @@ from pcdt.constant_path import (DF_SUMMARY_FINAL_FILTERED_WEIGHTED_EFFICIENCY, F
 from pcdt.constants import FACTOR_M_TO_MM
 
 logger = logging.getLogger(__name__)
-
-# FreeCAD jobs can be memory intensive; cap concurrent combination workers.
-MAX_MANUFACTURING_PROCESSES = 4
-
 
 @dataclass(frozen=True)
 class ManufacturingCombinationTask:
@@ -47,6 +43,55 @@ class ManufacturingCombinationTask:
 
 class ManufactureDataGeneration:
     """Generate manufacturing data."""
+
+    @staticmethod
+    def _get_manufacturing_process_count(number_tasks: int, max_processes: int | None = None) -> int:
+        """Select workers from usable CPUs, task count and an optional explicit ceiling.
+
+        :param number_tasks: Number of independent manufacturing combinations
+        :type number_tasks: int
+        :param max_processes: Positive process ceiling, or None for CPU-based automatic selection
+        :type max_processes: int | None
+        :return: Selected worker count, or zero when there are no tasks
+        :rtype: int
+        :raises ValueError: If max_processes is neither None nor a positive integer
+        """
+        if max_processes is not None and (type(max_processes) is not int or max_processes < 1):
+            raise ValueError("max_processes must be a positive integer or None for automatic selection.")
+        if number_tasks <= 0:
+            return 0
+
+        available_cpus = None
+        # Python 3.13+ accounts for CPUs usable by the calling process.
+        process_cpu_count = getattr(os, "process_cpu_count", None)
+        if process_cpu_count is not None:
+            try:
+                available_cpus = process_cpu_count()
+            except (OSError, NotImplementedError):
+                pass
+        # Preserve affinity awareness on Linux with Python 3.11/3.12.
+        if not available_cpus:
+            get_affinity = getattr(os, "sched_getaffinity", None)
+            if get_affinity is not None:
+                try:
+                    available_cpus = len(get_affinity(0))
+                except (OSError, NotImplementedError):
+                    pass
+        if not available_cpus:
+            try:
+                available_cpus = os.cpu_count()
+            except (OSError, NotImplementedError):
+                pass
+        available_cpus = available_cpus or 1
+
+        number_processes = min(available_cpus, number_tasks)
+        if max_processes is not None:
+            number_processes = min(number_processes, max_processes)
+        logger.info(
+            "Manufacturing parallelism: %d usable CPU(s), %d task(s), configured maximum %s; selected %d worker(s).",
+            available_cpus, number_tasks, max_processes if max_processes is not None else "automatic", number_processes,
+        )
+        return number_processes
 
     @staticmethod
     def _run_freecad(freecad_script_file, output_file, variables=None):
@@ -752,7 +797,8 @@ class ManufactureDataGeneration:
                                     transformer_configuration_list: list[TransformerConfiguration],
                                     capacitor_configuration_list: list[CapacitorConfiguration],
                                     heat_sink_configuration: StudyData,
-                                    summary_data: StudyData, data_generation_data: StudyData) -> None:
+                                    summary_data: StudyData, data_generation_data: StudyData,
+                                    max_processes: int | None = None) -> None:
         """
         Generate data for all components to enable the manufacturing process.
 
@@ -772,6 +818,8 @@ class ManufactureDataGeneration:
         :type summary_data: StudyData
         :param data_generation_data: data generation data
         :type data_generation_data: StudyData
+        :param max_processes: Positive worker ceiling, or None to use available CPUs up to the number of combinations
+        :type max_processes: int | None
         """
         # read summary parameters
         summary_filepath = os.path.join(summary_data.optimization_directory, DF_SUMMARY_FINAL_FILTERED_WEIGHTED_EFFICIENCY)
@@ -907,13 +955,11 @@ class ManufactureDataGeneration:
                 circuit_configuration_type=type(circuit_configuration),
             ))
 
+        number_processes = ManufactureDataGeneration._get_manufacturing_process_count(len(task_list), max_processes)
         if not task_list:
             logger.info("No summary combinations found; manufacturing data generation skipped.")
             return
 
-        number_processes = min(
-            cpu_count(), len(task_list), MAX_MANUFACTURING_PROCESSES
-        )
         logger.info(
             "Generating %d manufacturing combinations with %d process/processes.",
             len(task_list),

@@ -3,7 +3,7 @@
 from typing import Literal
 
 # 3rd party libraries
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # own libraries
 from materialdatabase.meta.data_enums import Material, DataSource
@@ -136,6 +136,7 @@ class DataGeneration(BaseModel):
     calculation_mode_manufacture: Literal['new', 'continue', 'skip_purge']
     calculation_mode_visualization: Literal['new', 'skip_purge']
     subdirectory: str
+    max_processes: int | None = Field(default=None, ge=1, strict=True)
 
 class FlowControl(BaseModel):
     """General flow control class."""

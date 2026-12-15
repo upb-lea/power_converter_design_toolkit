@@ -2395,7 +2395,8 @@ class MainCtl:
                                                                   transformer_configuration_list=self._transformer_study_configuration_list,
                                                                   capacitor_configuration_list=self._capacitor_selection_configuration_list,
                                                                   summary_data=_pre_summary_data,
-                                                                  data_generation_data=_pre_data_generation_manufacture)
+                                                                  data_generation_data=_pre_data_generation_manufacture,
+                                                                  max_processes=toml_prog_flow.pre_data_generation.max_processes)
 
         # ----------------------------------
         # Pre-summary zip archive generation
@@ -2566,7 +2567,8 @@ class MainCtl:
                                                                   transformer_configuration_list=self._transformer_study_configuration_list,
                                                                   capacitor_configuration_list=self._capacitor_selection_configuration_list,
                                                                   summary_data=_summary_data,
-                                                                  data_generation_data=_data_generation_manufacture)
+                                                                  data_generation_data=_data_generation_manufacture,
+                                                                  max_processes=toml_prog_flow.data_generation.max_processes)
 
         # --- Candidate browser data generation ---------------------------------------------------
 
