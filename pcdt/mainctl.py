@@ -1578,13 +1578,22 @@ class MainCtl:
                                                                       circuit_configuration_file.replace(".toml", "")),
                                   calculation_mode=MainCtl._get_calculation_mode(toml_prog_flow.summary.calculation_mode))
 
-        # Study data for data generation section
+        # Study data for pre data generation section
         _pre_data_generation_manufacture = StudyData(
             study_name="pre_data_generation_manufacture",
             optimization_directory=os.path.join(project_directory, toml_prog_flow.pre_data_generation.subdirectory,
                                                 circuit_configuration_file.replace(".toml", ""), DATA_GENERATION_MANUFACTURE),
             calculation_mode=MainCtl._get_calculation_mode(toml_prog_flow.pre_data_generation.calculation_mode_manufacture))
 
+        _pre_data_generation_visualization = StudyData(
+            study_name="pre_data_generation_visualization",
+            optimization_directory=os.path.join(
+                project_directory, toml_prog_flow.pre_data_generation.subdirectory,
+                circuit_configuration_file.replace(".toml", ""),
+                DATA_GENERATION_VISUALIZATION),
+            calculation_mode=MainCtl._get_calculation_mode(toml_prog_flow.pre_data_generation.calculation_mode_visualization))
+
+        # Study data for data generation section
         _data_generation_manufacture = StudyData(study_name="data_generation_manufacture",
                                                  optimization_directory=os.path.join(project_directory, toml_prog_flow.data_generation.subdirectory,
                                                                                      circuit_configuration_file.replace(".toml", ""),
@@ -2008,6 +2017,9 @@ class MainCtl:
         if act_calculation_mode == CalcModeEnum.new_mode or not is_skippable:
             # Delete old data
             self.delete_study_content(True, _pre_data_generation_manufacture.optimization_directory, _pre_data_generation_manufacture.study_name)
+        else:
+            # Keep data integrity by delete uncompleted folder.
+            ManufactureDataGeneration.purge_manufacturing_data(_pre_data_generation_manufacture)
 
         # -----------------------------
         # Summary flow control
@@ -2025,9 +2037,8 @@ class MainCtl:
 
         # In case of CalcModeEnum.new_mode the old study is to delete
         if _summary_data.calculation_mode == CalcModeEnum.new_mode:
-            # Delete old pre summary
-            # self.delete_study_content(True, _summary_data.optimization_directory, _summary_data.study_name)
-            pass
+            # Delete old summary
+            self.delete_study_content(True, _summary_data.optimization_directory, _summary_data.study_name)
 
         # -----------------------------
         # Data generation flow control
@@ -2046,6 +2057,9 @@ class MainCtl:
         if act_calculation_mode == CalcModeEnum.new_mode or not is_skippable:
             # Delete old data
             self.delete_study_content(True, _data_generation_manufacture.optimization_directory, _data_generation_manufacture.study_name)
+        else:
+            # Keep data integrity by delete uncompleted folder.
+            ManufactureDataGeneration.purge_manufacturing_data(_data_generation_manufacture)
 
         # Comparison value to solve python code style checker issue
         act_calculation_mode = _data_generation_visualization.calculation_mode
@@ -2396,6 +2410,23 @@ class MainCtl:
                                                                   capacitor_configuration_list=self._capacitor_selection_configuration_list,
                                                                   summary_data=_pre_summary_data,
                                                                   data_generation_data=_pre_data_generation_manufacture)
+
+        # --- Candidate browser data generation ---------------------------------------------------
+
+        # Check, if result visualization data generation is to perform
+        if _pre_data_generation_visualization.calculation_mode == CalcModeEnum.new_mode:
+            logger.info("Start result visualization pre data generation")
+
+            # Init candidate browser with study data
+            self._candidate_browser_gen = CandidateBrowserGen(_pre_data_generation_visualization)
+
+            # Generate html-files and style sheet to visualize the result
+            self._candidate_browser_gen.generate_html_visualization(circuit_configuration=self._circuit_optimization,
+                                                                    heat_sink_configuration=self._heat_sink_study_data,
+                                                                    inductor_configuration_list=self._inductor_study_configuration_list,
+                                                                    transformer_configuration_list=self._transformer_study_configuration_list,
+                                                                    capacitor_configuration_list=self._capacitor_selection_configuration_list,
+                                                                    summary_data=_pre_summary_data)
 
         # ----------------------------------
         # Pre-summary zip archive generation
