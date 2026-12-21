@@ -2006,12 +2006,9 @@ class MainCtl:
 
         # Comparison value to solve python code style checker issue
         act_calculation_mode: CalcModeEnum = _pre_data_generation_manufacture.calculation_mode
-        # Pre set skippable flag to False
-        is_skippable = False
-        # Check, if generated manufacture data shall be skipped and are data are still valid based on skippable pre-summary
-        if act_calculation_mode == CalcModeEnum.skip_purge_mode or act_calculation_mode == CalcModeEnum.continue_mode:
-            if _pre_summary_data.calculation_mode == CalcModeEnum.skip_mode:
-                is_skippable = True
+
+        # Set skippable flag according summary calculation mode
+        is_skippable = (_summary_data.calculation_mode == CalcModeEnum.skip_mode)
 
         # Keep data integrity by delete old data, if new results are generated.
         if act_calculation_mode == CalcModeEnum.new_mode or not is_skippable:
@@ -2020,6 +2017,13 @@ class MainCtl:
         else:
             # Keep data integrity by delete uncompleted folder.
             ManufactureDataGeneration.purge_manufacturing_data(_pre_data_generation_manufacture)
+
+        # Get visualization calculation mode
+        act_calculation_mode = _pre_data_generation_visualization.calculation_mode
+        # Check, if visualization shall not be skipped or not be valid based on skippable pre-summary
+        if act_calculation_mode == CalcModeEnum.new_mode or not is_skippable:
+            # Delete old data
+            self.delete_study_content(True, _pre_data_generation_visualization.optimization_directory, _pre_data_generation_visualization.study_name)
 
         # -----------------------------
         # Summary flow control
@@ -2046,12 +2050,8 @@ class MainCtl:
 
         # Comparison value to solve python code style checker issue
         act_calculation_mode = _data_generation_manufacture.calculation_mode
-        # Pre set skippable flag to False
-        is_skippable = False
-        # Check, if generated manufacture data shall be skipped and are data are still valid based on skippable pre-summary
-        if act_calculation_mode == CalcModeEnum.skip_purge_mode or act_calculation_mode == CalcModeEnum.continue_mode:
-            if _summary_data.calculation_mode == CalcModeEnum.skip_mode:
-                is_skippable = True
+        # Set skippable flag according summary calculation mode
+        is_skippable = (_summary_data.calculation_mode == CalcModeEnum.skip_mode)
 
         # Keep data integrity by delete old data, if new results are generated.
         if act_calculation_mode == CalcModeEnum.new_mode or not is_skippable:
@@ -2061,10 +2061,10 @@ class MainCtl:
             # Keep data integrity by delete uncompleted folder.
             ManufactureDataGeneration.purge_manufacturing_data(_data_generation_manufacture)
 
-        # Comparison value to solve python code style checker issue
+        # Get visualization calculation mode
         act_calculation_mode = _data_generation_visualization.calculation_mode
-        # Check, if visualization data generation is new or if it is to skip (Keep data integrity by delete old data)
-        if act_calculation_mode == CalcModeEnum.new_mode or act_calculation_mode == CalcModeEnum.skip_purge_mode:
+        # Check, if visualization shall not be skipped or not be valid based on skippable pre-summary
+        if act_calculation_mode == CalcModeEnum.new_mode or not is_skippable:
             # Delete old data
             self.delete_study_content(True, _data_generation_visualization.optimization_directory, _data_generation_visualization.study_name)
 

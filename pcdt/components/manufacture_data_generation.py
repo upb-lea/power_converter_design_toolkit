@@ -835,14 +835,14 @@ class ManufactureDataGeneration:
         :type data_generation_data: StudyData
         """
         # Variable declaration and initialization
-        actual_list: list[str] = []
+        completion_path_list: list[str] = []
         complete_path_file_name: str = os.path.join(data_generation_data.optimization_directory,
                                                     M_DATA_PROCESSING_COMPLETE_FILE)
         # Check if completion file exists
         if os.path.isfile(complete_path_file_name):
             # Load data to list
             with open(complete_path_file_name, "r", encoding="utf-8") as file_handle:
-                actual_list = json.load(file_handle)
+                completion_path_list = json.load(file_handle)
 
         # read summary parameters
         summary_filepath = os.path.join(summary_data.optimization_directory, DF_SUMMARY_FINAL_FILTERED_WEIGHTED_EFFICIENCY)
@@ -957,7 +957,7 @@ class ManufactureDataGeneration:
                 data_generation_data.optimization_directory, str(combination_id)
             )
             # Check, if completed folder does not exist
-            if output_filepath not in actual_list:
+            if output_filepath not in completion_path_list:
                 task_list.append(ManufacturingCombinationTask(
                     combination_id=combination_id,
                     circuit_id=circuit_id,
@@ -981,7 +981,9 @@ class ManufactureDataGeneration:
                 ))
 
         if not task_list:
-            logger.info("No summary combinations found; manufacturing data generation skipped.")
+            # Check for no summary combination
+            if not completion_path_list:
+                logger.info("No summary combinations found; manufacturing data generation skipped.")
             return
 
         number_processes = min(
