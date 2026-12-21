@@ -52,7 +52,7 @@ CB_IDLE_PNG = "OptIdle.png"
 RELUCTANCE_COMPLETE_FILE = "reluctance_processing_complete.json"
 FEM_COMPLETE_FILE = "fem_processing_complete.json"
 PROCESSING_COMPLETE_FILE = "processing_complete.json"
-M_DATA_PROCESSING_COMPLETE_FILE = "m_data_processing_complete.json"
+MANUFACTURING_DATA_PROCESSING_COMPLETE_FILE = "m_data_processing_complete.json"
 
 # capacitor optimization result file names
 CAPACITOR_RESULTS = "results.csv"

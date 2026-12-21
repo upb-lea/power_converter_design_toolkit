@@ -17,7 +17,7 @@ import pcdt.toml_checker as tc
 from pcdt import CapacitorConfiguration, InductorConfiguration, TransformerConfiguration, StudyData, CircuitOptimizationBase
 from pcdt.constant_path import (DF_SUMMARY_FINAL_FILTERED_WEIGHTED_EFFICIENCY, FILTERED_RESULTS_PATH, SUMMARY_COMBINATION_FOLDER,
                                 CIRCUIT_INDUCTOR_FEM_LOSSES_FOLDER, CIRCUIT_TRANSFORMER_FEM_LOSSES_FOLDER, CAPACITOR_RESULTS,
-                                DATA_GENERATION_WAVEFORM_FOLDER, M_DATA_PROCESSING_COMPLETE_FILE)
+                                DATA_GENERATION_WAVEFORM_FOLDER, MANUFACTURING_DATA_PROCESSING_COMPLETE_FILE)
 from pcdt.constants import FACTOR_M_TO_MM
 from pcdt.components.manufacture_data_generation_dtos import ManufacturingCombinationTask
 
@@ -773,7 +773,7 @@ class ManufactureDataGeneration:
         actual_list: list[str] = []
         path_list: list[str] = []
         complete_path_file_name: str = os.path.join(data_generation_data.optimization_directory,
-                                                    M_DATA_PROCESSING_COMPLETE_FILE)
+                                                    MANUFACTURING_DATA_PROCESSING_COMPLETE_FILE)
         # Check if completion file exists
         if os.path.isfile(complete_path_file_name):
             # Load data to list
@@ -837,7 +837,7 @@ class ManufactureDataGeneration:
         # Variable declaration and initialization
         completion_path_list: list[str] = []
         complete_path_file_name: str = os.path.join(data_generation_data.optimization_directory,
-                                                    M_DATA_PROCESSING_COMPLETE_FILE)
+                                                    MANUFACTURING_DATA_PROCESSING_COMPLETE_FILE)
         # Check if completion file exists
         if os.path.isfile(complete_path_file_name):
             # Load data to list
@@ -1025,7 +1025,7 @@ class ManufactureDataGeneration:
                         break
                     # Store the files in process completion file
                     ManufactureDataGeneration._update_manufactor_completion_file(
-                        os.path.join(data_generation_data.optimization_directory, M_DATA_PROCESSING_COMPLETE_FILE),
+                        os.path.join(data_generation_data.optimization_directory, MANUFACTURING_DATA_PROCESSING_COMPLETE_FILE),
                         task_list[list_index].output_path)
                     # Add to completion list
                     completed_combinations.append(task_list[list_index].combination_id)
