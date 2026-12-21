@@ -739,9 +739,9 @@ class TransformerOptimization:
                         circuit_id=circuit_id,
                         transformer_id=transformer_id,
                         transformer_number_in_circuit=transformer_requirements.transformer_number_in_circuit,
-                        l_s=transformer_requirements.l_s12_target,
-                        l_h=transformer_requirements.l_h_target,
-                        n=transformer_requirements.n_target,
+                        l_s=fem_output.l_s_conc,
+                        l_h=fem_output.l_h_conc,
+                        n=fem_output.n_conc,
                     )
 
                     shutil.copy(fem_output.geometry_figure_path, os.path.join(new_circuit_dto_directory, f"{int(transformer_id)}.png"))
