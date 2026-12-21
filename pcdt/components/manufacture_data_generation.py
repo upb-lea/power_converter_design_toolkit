@@ -10,13 +10,14 @@ from multiprocessing import cpu_count, get_context
 # 3rd party libraries
 import pandas as pd
 import femmt as fmt
+import json
 
 # own libraries
 import pcdt.toml_checker as tc
 from pcdt import CapacitorConfiguration, InductorConfiguration, TransformerConfiguration, StudyData, CircuitOptimizationBase
 from pcdt.constant_path import (DF_SUMMARY_FINAL_FILTERED_WEIGHTED_EFFICIENCY, FILTERED_RESULTS_PATH, SUMMARY_COMBINATION_FOLDER,
                                 CIRCUIT_INDUCTOR_FEM_LOSSES_FOLDER, CIRCUIT_TRANSFORMER_FEM_LOSSES_FOLDER, CAPACITOR_RESULTS,
-                                DATA_GENERATION_WAVEFORM_FOLDER)
+                                DATA_GENERATION_WAVEFORM_FOLDER, MANUFACTURING_DATA_PROCESSING_COMPLETE_FILE)
 from pcdt.constants import FACTOR_M_TO_MM
 from pcdt.components.manufacture_data_generation_dtos import ManufacturingCombinationTask
 
@@ -666,8 +667,10 @@ class ManufactureDataGeneration:
             logger.warning(f"Heat sink ID {heat_sink_id} STEP export failed.")
 
     @staticmethod
-    def _generate_manufacturing_combination(task: ManufacturingCombinationTask) -> int:
+    def _generate_manufacturing_combination(index_task_tuple: tuple[int, ManufacturingCombinationTask]) -> int:
         """Generate all manufacturing files for one independent combination."""
+        index, task = index_task_tuple
+
         logger.info("Generate manufacturing data for combination_id=%s", task.combination_id)
         os.makedirs(task.output_path, exist_ok=True)
         os.makedirs(task.waveform_path, exist_ok=True)
@@ -723,7 +726,85 @@ class ManufactureDataGeneration:
         ManufactureDataGeneration._generate_heat_sink_data(
             task.heat_sink_id, df_heat_sink, task.output_path
         )
-        return task.combination_id
+        return index
+
+    @staticmethod
+    def _update_manufactor_completion_file(complete_path_file_name: str, path_name: str) -> None:
+        """Create or update the 'processing_complete.json' file to indicate the completion of the data generation.
+
+        At the end of each data generation process the file will be updated by the additional file names.
+        This is for verification, that the files according the finished combination Id are complete.
+        In case of skip this file will be used to check the completion of optimization.
+        'processing_complete.json'-file contains the list of all created files.
+        An exception occurs, if base_directory does not exist.
+
+        :param complete_path_file_name: Path and filename of the json-completion file
+        :type  complete_path_file_name: str
+        :param path_name: Path of folder, which containing files inclusive files in subfolder are added to completion file
+        :type  path_name: str
+        """
+        # Check if path exists
+        if not (os.path.exists(path_name) or path_name == ""):
+            raise ValueError(f"Path {path_name} does not exists!")
+
+        # Check if file exists
+        if os.path.isfile(complete_path_file_name):
+            # Load data to list
+            with open(complete_path_file_name, "r", encoding="utf-8") as file_handle:
+                actual_list = json.load(file_handle)
+        else:
+            actual_list = []
+        # Extent list
+        actual_list.append(path_name)
+
+        # Store processing_complete_file
+        with open(complete_path_file_name, "w", encoding="utf-8") as file_handle:
+            json.dump(actual_list, file_handle, indent=2)
+
+    @staticmethod
+    def purge_manufacturing_data(data_generation_data: StudyData) -> None:
+        """
+        Purge data based on completion file.
+
+        :param data_generation_data: data generation data
+        :type data_generation_data: StudyData
+        """
+        # Variable declaration and initialization
+        actual_list: list[str] = []
+        path_list: list[str] = []
+        complete_path_file_name: str = os.path.join(data_generation_data.optimization_directory,
+                                                    MANUFACTURING_DATA_PROCESSING_COMPLETE_FILE)
+        # Check if completion file exists
+        if os.path.isfile(complete_path_file_name):
+            # Load data to list
+            with open(complete_path_file_name, "r", encoding="utf-8") as file_handle:
+                actual_list = json.load(file_handle)
+
+        # Get actual folder list
+        for entry in os.listdir(data_generation_data.optimization_directory):
+            # Create full name
+            sub_folder_name = os.path.join(data_generation_data.optimization_directory, entry)
+            # Check for sub folder
+            if os.path.isdir(sub_folder_name):
+                path_list.append(sub_folder_name)
+
+        # Get path not mentioned in completion folder list
+        dif_path_set = set(path_list) - set(actual_list)
+
+        delete_folder_list = sorted(dif_path_set)
+        # Delete uncompleted folders
+        for delete_folder in delete_folder_list:
+            # Delete the folder
+            shutil.rmtree(delete_folder)
+
+        # Synchronize both lists
+        sync_set = set(actual_list) & set(path_list)
+        # Convert to completion list
+        actual_list = sorted(sync_set)
+
+        # Store processing_complete_file
+        with open(complete_path_file_name, "w", encoding="utf-8") as file_handle:
+            json.dump(actual_list, file_handle, indent=2)
 
     @staticmethod
     def generate_manufacturing_data(debug: tc.Debug,
@@ -753,6 +834,16 @@ class ManufactureDataGeneration:
         :param data_generation_data: data generation data
         :type data_generation_data: StudyData
         """
+        # Variable declaration and initialization
+        completion_path_list: list[str] = []
+        complete_path_file_name: str = os.path.join(data_generation_data.optimization_directory,
+                                                    MANUFACTURING_DATA_PROCESSING_COMPLETE_FILE)
+        # Check if completion file exists
+        if os.path.isfile(complete_path_file_name):
+            # Load data to list
+            with open(complete_path_file_name, "r", encoding="utf-8") as file_handle:
+                completion_path_list = json.load(file_handle)
+
         # read summary parameters
         summary_filepath = os.path.join(summary_data.optimization_directory, DF_SUMMARY_FINAL_FILTERED_WEIGHTED_EFFICIENCY)
 
@@ -865,30 +956,34 @@ class ManufactureDataGeneration:
             output_filepath = os.path.join(
                 data_generation_data.optimization_directory, str(combination_id)
             )
-            task_list.append(ManufacturingCombinationTask(
-                combination_id=combination_id,
-                circuit_id=circuit_id,
-                capacitor_tasks=capacitor_tasks,
-                inductor_tasks=inductor_tasks,
-                transformer_tasks=transformer_tasks,
-                heat_sink_id=int(heat_sink_id),
-                circuit_csv_path=circuit_filepath,
-                circuit_result_path=os.path.join(
-                    circuit_study_directory,
-                    FILTERED_RESULTS_PATH,
-                    f"{circuit_id}.pkl",
-                ),
-                summary_combination_path=os.path.join(
-                    result_dto_path, f"{combination_id}.pkl"
-                ),
-                output_path=output_filepath,
-                waveform_path=os.path.join(output_filepath, DATA_GENERATION_WAVEFORM_FOLDER),
-                heat_sink_csv_path=heat_sink_filepath,
-                circuit_configuration_type=type(circuit_configuration),
-            ))
+            # Check, if completed folder does not exist
+            if output_filepath not in completion_path_list:
+                task_list.append(ManufacturingCombinationTask(
+                    combination_id=combination_id,
+                    circuit_id=circuit_id,
+                    capacitor_tasks=capacitor_tasks,
+                    inductor_tasks=inductor_tasks,
+                    transformer_tasks=transformer_tasks,
+                    heat_sink_id=int(heat_sink_id),
+                    circuit_csv_path=circuit_filepath,
+                    circuit_result_path=os.path.join(
+                        circuit_study_directory,
+                        FILTERED_RESULTS_PATH,
+                        f"{circuit_id}.pkl",
+                    ),
+                    summary_combination_path=os.path.join(
+                        result_dto_path, f"{combination_id}.pkl"
+                    ),
+                    output_path=output_filepath,
+                    waveform_path=os.path.join(output_filepath, DATA_GENERATION_WAVEFORM_FOLDER),
+                    heat_sink_csv_path=heat_sink_filepath,
+                    circuit_configuration_type=type(circuit_configuration),
+                ))
 
         if not task_list:
-            logger.info("No summary combinations found; manufacturing data generation skipped.")
+            # Check for no summary combination
+            if not completion_path_list:
+                logger.info("No summary combinations found; manufacturing data generation skipped.")
             return
 
         number_processes = min(
@@ -900,19 +995,40 @@ class ManufactureDataGeneration:
             number_processes,
         )
 
+        completed_combinations = []
+
         if number_processes == 1:
-            completed_combinations = [
-                ManufactureDataGeneration._generate_manufacturing_combination(task)
-                for task in task_list
-            ]
+            # Use for loop for single process
+            for index, task in enumerate(task_list):
+                result = ManufactureDataGeneration._generate_manufacturing_combination((index, task))
+                completed_combinations.append(result)
         else:
             # Spawn avoids inheriting native-library state; every combination
             # writes to its own directory, and map propagates worker errors.
-            with get_context("spawn").Pool(processes=number_processes) as pool:
-                completed_combinations = pool.map(
+            # Create the multi processing context  object
+            ctx = get_context("spawn")
+
+            with ctx.Pool(processes=number_processes) as pool:
+                # Start parallel processing and provide a result, if available
+                result_iterator = pool.imap_unordered(
                     ManufactureDataGeneration._generate_manufacturing_combination,
-                    task_list,
+                    enumerate(task_list),
+                    chunksize=1
                 )
+
+                # Wait for results
+                while True:
+                    # Wait for the next process
+                    list_index = next(result_iterator, -1)
+                    # Checks if all processes are finished
+                    if list_index == -1:
+                        break
+                    # Store the files in process completion file
+                    ManufactureDataGeneration._update_manufactor_completion_file(
+                        os.path.join(data_generation_data.optimization_directory, MANUFACTURING_DATA_PROCESSING_COMPLETE_FILE),
+                        task_list[list_index].output_path)
+                    # Add to completion list
+                    completed_combinations.append(task_list[list_index].combination_id)
 
         logger.info(
             "Finished manufacturing data generation for %d combination(s).",

@@ -49,7 +49,7 @@ class SummaryProcessing:
     # Dictionaries and list of dictionaries for circuit and components to cool by heat sink
     _summary_configuration_list: list[SummaryConfiguration]
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize the configuration list for the circuit optimizations."""
         self._s_lock_stat = threading.Lock()
         # Initialize the statistical data (For more configuration it needs to become instance instead of static
@@ -797,7 +797,11 @@ class SummaryProcessing:
             if counterpart not in component_columns:
                 raise ValueError(f"{source}: missing component identity column {counterpart}.")
         values = frame[key_columns]
-        if values.isna().any().any() or values.astype(str).eq("").any().any():
+
+        # Check each column for missing or empty content
+        is_missing = values.isna().any().any()
+        is_empty = values.apply(lambda column: column.astype(str).eq("").any()).any()
+        if is_missing or is_empty:
             raise ValueError(f"{source}: missing values in combination identity columns.")
         keys = pd.MultiIndex.from_frame(values.astype(str))
         if keys.has_duplicates:
